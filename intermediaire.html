@@ -107,7 +107,7 @@
   <h1>Ruthi<span>chord</span></h1>
   <div style="color:var(--muted);max-width:460px">Branche le clavier, puis touche le bouton pour réveiller le son.</div>
   <button id="startBtn">Jouer ✨</button>
-  <div style="color:var(--muted);font-size:12px;margin-top:8px">Version 39 · 30/12</div>
+  <div style="color:var(--muted);font-size:12px;margin-top:8px">Version 40 · 30/12</div>
 </div>
 
 <header>
@@ -281,8 +281,8 @@ const ROMAN = {0:"I",2:"II",3:"♭III",4:"III",5:"IV",7:"V",8:"♭VI",9:"VI",10:
 
 const S = { // état
   mode:"easy", tonic:0, chord:{root:0,type:"maj"}, held:null, latch:false, padSound:true,
-  rhythmOn:false, rhythm:"Pop", low:48,
-  p:{bright:.6,mix:0,vib:0,arpSpeed:.67,melVol:.8,chordVol:.45,harpVol:.8,tempo:.4,decay:.45,reverb:.35,drumVol:.55,master:.8},
+  rhythmOn:false, rhythm:"Amapiano", low:48,
+  p:{bright:.6,mix:0,vib:0,arpSpeed:.67,melVol:.8,chordVol:.45,harpVol:.8,tempo:.52,decay:.45,reverb:.35,drumVol:.55,master:.8},
 };
 const KNOBS = [["mix","Mélange"],["chordVol","Accords"],["harpVol","Harpe"],["tempo","Tempo"],
                ["decay","Résonance"],["reverb","Réverb"],["drumVol","Rythme"],["master","Volume"],["vib","Vibrato (joystick ↑)"],["arpSpeed","Vitesse arpège (× tempo)"],["padMix","Mélange accords"],["melVol","Volume mélodie"]];
@@ -314,7 +314,7 @@ const mtof = m => 440*Math.pow(2,(m-69)/12);
 // ---------- Audio ----------
 let melBus=null, recDest=null, ctx, master, comp, dry, wet, conv, harpBus, harpFilter, chordBus, drumBus, bassBus, noiseBuf;
 function initAudio(){
-  ctx = new (window.AudioContext||window.webkitAudioContext)({latencyHint:(()=>{ const q=parseFloat(new URLSearchParams(location.search).get("latence")); if(q>0) return q; return /Android/i.test(navigator.userAgent)?0.1:"interactive"; /* 0,1 s validé par Arthur sur la Redmi Pad Pro (plus de crépitement) */ })()});
+  ctx = new (window.AudioContext||window.webkitAudioContext)({latencyHint:(()=>{ const q=parseFloat(new URLSearchParams(location.search).get("latence")); if(q>0) return q; return IS_ANDROID?0.2:"interactive"; /* Android : tampon long (0,1 s validé le 30/12, 0,2 s pour les rythmes riches ; Arthur n'a pas besoin de faible latence) */ })()});
   master = ctx.createGain(); comp = ctx.createDynamicsCompressor();
   comp.connect(ctx.destination);
   // la sortie d'enregistrement n'est branchée que pendant un enregistrement (allègement)
@@ -630,9 +630,27 @@ function metal(t,len,lv,hp){ // charleston métallique façon TR-808 : 6 oscilla
   g.gain.setValueAtTime(lv,t); g.gain.exponentialRampToValueAtTime(0.0001,t+len);
   [2,3,4.16,5.43,6.79,8.21].forEach(r=>{ const o=ctx.createOscillator(); o.type="square"; o.frequency.value=40*r*2.5; o.connect(bp); o.start(t); o.stop(t+len+0.02); });
 }
+// Allègement (30/12) : chaque percussion est calculée une seule fois (3 variantes, pour que le bruit ne se répète pas),
+// puis rejouée comme un simple échantillon. Même son, mais beaucoup moins de calcul pendant le rythme.
+const drumCache={}, DRUM_LEN={x:2.1,y:1.5,o:0.45,s:0.35,k:0.5,T:0.55,t:0.45,G:0.4,g:0.3,c:0.3,w:0.32,j:0.3};
+function drumRender(kind,kit){
+  const key=kind+"|"+kit; if(drumCache[key]||typeof OfflineAudioContext==="undefined") return; drumCache[key]="pending";
+  const sr=ctx.sampleRate, n=Math.ceil(sr*(DRUM_LEN[kind]||0.25)), out=[]; let p=Promise.resolve();
+  for(let v=0;v<3;v++) p=p.then(()=>{ const oc=new OfflineAudioContext(1,n,sr), kc=ctx, kb=drumBus; ctx=oc; drumBus=oc.destination;
+      try{ drumSynth(kind,0,1,kit); } finally { ctx=kc; drumBus=kb; } return oc.startRendering(); }).then(b=>out.push(b));
+  p.then(()=>{ drumCache[key]=out; }).catch(()=>{ delete drumCache[key]; });
+}
+function drumPrewarm(kit){ "ksocrhopgGwlxyjtT".split("").forEach(k=>drumRender(k,kit)); }
 function drum(kind,t,vel=1,kit="acou"){
   const smp=drumSmp[DRUM_SMP_KEY[kind]]; const B=drumBus;
   if(smp){ playSmp(smp,t,B,vel*(kind==="G"||kind==="T"?0.9:1),kind==="G"||kind==="T"?0.75:1); return; }
+  if(vel<=0.001) return;
+  const c=drumCache[kind+"|"+kit];
+  if(Array.isArray(c) && c.length){ const src=ctx.createBufferSource(), g=ctx.createGain(); src.buffer=c[Math.floor(Math.random()*c.length)]; g.gain.value=vel; src.connect(g); g.connect(B); src.start(Math.max(t,ctx.currentTime)); return; }
+  drumRender(kind,kit); drumSynth(kind,t,vel,kit);
+}
+function drumSynth(kind,t,vel=1,kit="acou"){
+  const B=drumBus;
   switch(kind){
     case "k":
       if(kit==="808"){ osc(t,"sine",160,48,0.06,0.45,0.95*vel,B,true); noise(t,"highpass",3000,0.7,0.008,0.25*vel,B); }
@@ -825,13 +843,14 @@ function playStep(i,t){
   const bc=S.autoBass?r.b[i]:"."; if(bc && bc!=="." && bc!=="-") bassNote(t,d*runLen(r.b,i)*0.95,bassMidi(bc),r.bass,!!r.glide);
 }
 function scheduler(){
-  while(nextT < ctx.currentTime+0.12){
+  while(nextT < ctx.currentTime+LOOKAHEAD){
     const r=CUR(), sw=(r.swing||0)*stepDur();
     playStep(step, nextT + (step%2===1 ? sw : 0));
     nextT+=stepDur(); step=(step+1)%rlen(r); if(step%barLen(r)===0) bar++;
   }
 }
 function setRhythm(on){
+  if(on&&ctx){ try{ drumPrewarm(RHYTHMS[S.rhythm].kit||"acou"); }catch(e){} }
   S.rhythmOn=on; $("rhythmBtn").classList.toggle("on",on); $("rhythmBtn").textContent=on?"■ Rythme":"▶ Rythme";
   clearInterval(timer);
   if(on){ if(S.held!=null||latchOn()) startPad(); step=0; bar=0; nextT=ctx.currentTime+0.05; ARP.nextT=nextT; timer=setInterval(scheduler,25); warmVoice("nylon"); }
@@ -873,7 +892,7 @@ function arpTick(){
   // repère de la grille : début de la mesure du rythme s'il tourne, sinon le moment où l'arpège a démarré
   const anchor = S.rhythmOn ? nextT - step*stepDur() : ARP.anchor;
   let k=Math.ceil((Math.max(now+0.005, ARP.lastT+d*0.5)-anchor)/d);
-  while(anchor+k*d < now+0.1){
+  while(anchor+k*d < now+LOOKAHEAD){
     let t=anchor+k*d;
     const r=RHYTHMS[S.rhythm];
     if(S.rhythmOn && r.swing && ARP.rate===r.div && (((k%2)+2)%2)===1) t+=r.swing*d; // même swing que le rythme
@@ -1224,7 +1243,8 @@ function fxFromCC(d1,d2){
 // ---------- Niveaux d'interface : « avancée » (tout) et « intermédiaire » ----------
 // Intermédiaire : un seul son par instrument (pas de mélange accords, cordes/arpège, mélodie),
 // les 3 instruments côte à côte, et moins de réglages techniques.
-const APP_VERSION="Version 39 · 30/12";
+const IS_ANDROID=/Android/i.test(navigator.userAgent), LOOKAHEAD=IS_ANDROID?0.4:0.12; // avance de programmation, plus grande que le tampon audio
+const APP_VERSION="Version 40 · 30/12";
 const UI_LEVEL = "inter"; // fichier dédié à l'interface intermédiaire
 const INTER_HIDDEN_KNOBS=["mix","padMix"];
 function interClamp(){ if(UI_LEVEL!=="inter") return; S.p.mix=0; S.p.padMix=0; S.padType2=S.padType; if(S.melVoice==="plaque") S.melVoice=S.voice; }
@@ -1543,6 +1563,7 @@ function init(){
   $("melVolUi").value=S.p.melVol; $("melVolUi").oninput=e=>{ S.p.melVol=+e.target.value; const k=$("k_melVol"); if(k) k.value=S.p.melVol; applyParams(); };
   $("mode").onchange=e=>{ S.mode=e.target.value; buildGrid(); };
   $("tonic").onchange=e=>{ S.tonic=+e.target.value; buildGrid(); setChord(chordFromKey(S.low),null); stopAll(); };
+  $("rhythm").value=S.rhythm;
   $("rhythm").onchange=e=>pickRhythm(e.target.value);
   S.autoBass=localStorage.getItem("ruthichord-autobass")!=="0"; S.autoChords=localStorage.getItem("ruthichord-autochords")!=="0";
   const accUi=()=>{ $("autoBassBtn").classList.toggle("on",S.autoBass); $("autoBassBtn").textContent="Basse : "+(S.autoBass?"oui":"non"); $("autoChordsBtn").classList.toggle("on",S.autoChords); $("autoChordsBtn").textContent="Accords : "+(S.autoChords?"oui":"non"); };
