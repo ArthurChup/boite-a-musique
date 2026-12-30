@@ -1,0 +1,1608 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="robots" content="noindex,nofollow">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ruthichord</title>
+<meta name="theme-color" content="#1d1a24">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-512.png">
+<style>
+  :root{--bg:#1d1a24;--panel:#29243a;--ink:#f4ecdf;--muted:#b9aec8;--accent:#ff8a5c;--accent2:#7bd3c4}
+  *{box-sizing:border-box}
+  body{margin:0;background:radial-gradient(circle at 20% 0%,#3a2d4f,var(--bg) 60%);color:var(--ink);font-family:system-ui,-apple-system,"Segoe UI",sans-serif;min-height:100vh}
+  header{display:flex;align-items:baseline;gap:16px;padding:18px 24px 6px}
+  h1{margin:0;font-family:Georgia,serif;font-style:italic;font-size:34px;letter-spacing:.5px}
+  h1 span{color:var(--accent)}
+  #midi{font-size:13px;color:var(--muted)}
+  main{padding:8px 24px 24px;display:grid;gap:14px;max-width:1200px;margin:auto}
+  .panel{background:var(--panel);border-radius:16px;padding:14px 16px}
+  #chordName{font-family:Georgia,serif;font-size:44px;text-align:center;min-height:56px}
+  #chordSub{text-align:center;color:var(--muted);font-size:14px;margin-top:-4px}
+  #strings{width:100%;height:220px;display:block;touch-action:none;cursor:crosshair;border-radius:12px;background:#15121c}
+  .row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+  .hideInter{display:none!important}
+  #instrPanel{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
+  #instrPanel .instr{background:rgba(255,255,255,.04);border-radius:12px;padding:10px 12px}
+  #instrPanel h3{margin:0 0 8px;font-size:16px;color:var(--accent)}
+  #instrPanel .col{display:flex;flex-direction:column;gap:6px;align-items:stretch}
+  #instrPanel .col label{font-size:12px;color:var(--muted);margin-top:4px}
+  #instrPanel #melUi{display:contents}
+  #instrPanel input[type=range]{width:100%!important}
+  @media (max-width:700px){ #instrPanel{grid-template-columns:1fr} }
+  /* Intermédiaire : pas de plaque à gratter pour l'instant */
+  body.inter #platePanel{display:none}
+  #rightCol{display:contents}
+  /* Intermédiaire en paysage (Redmi Pad Pro : 1280 × 800 environ) : tout tient sur un écran */
+  @media (orientation:landscape) and (min-width:1000px){
+    body.inter header{padding:8px 16px 0;align-items:center}
+    body.inter header h1{font-size:24px;margin:0}
+    body.inter main{max-width:none;padding:6px 12px 10px;gap:8px;grid-template-columns:3fr 2fr;align-items:start}
+    body.inter .panel{padding:8px 12px;border-radius:12px}
+    body.inter #chordPanel{grid-column:1;display:flex;align-items:baseline;justify-content:center;gap:16px;padding:4px 12px}
+    body.inter #chordName{font-size:32px;min-height:0}
+    body.inter #chordSub{margin:0;font-size:13px}
+    body.inter #instrPanel{grid-column:1;gap:8px}
+    body.inter #instrPanel .instr{padding:8px 10px}
+    body.inter #instrPanel h3{font-size:15px;margin-bottom:4px}
+    body.inter #instrPanel .col{gap:4px}
+    body.inter #instrPanel .col label{margin-top:2px;font-size:11px}
+    body.inter #rhythmPanel{grid-column:1}
+    body.inter #rhythmPanel .row{margin-bottom:6px!important}
+    body.inter #chordGrid button{min-height:68px;font-size:16px}
+    body.inter #rightCol{grid-column:2;grid-row:1 / span 3;align-self:stretch;display:flex;flex-direction:column;gap:8px}
+    body.inter #rightCol #fxPanel{flex:1}
+    body.inter #soundPanel .row{margin-top:6px!important}
+    body.inter #soundPanel span[style*="flex:1"]{display:none}
+    body.inter #fxGrid{grid-template-columns:minmax(0,1fr)!important;gap:4px}
+    body.inter #fxGrid .knob,body.inter #knobView .knob{flex-direction:row;align-items:center}
+    body.inter #knobView{grid-template-columns:minmax(0,1fr)!important;gap:4px}
+    body.inter #knobView button{font-size:12px;white-space:nowrap;padding:4px 8px;width:140px;flex:none;opacity:1;text-align:left}
+    body.inter #knobView input{flex:1;min-width:0}
+    body.inter #fxGrid button{font-size:12px;white-space:nowrap;padding:4px 8px;width:150px;flex:none}
+    body.inter #fxGrid input{flex:1;min-width:0}
+    body.inter #soundPanel button{padding:8px 10px}
+    body.inter #uiLevel{width:100%;margin-top:4px}
+    body.inter #knobsPanel{grid-column:2;grid-row:4}
+    body.inter #knobs{grid-template-columns:repeat(5,1fr);gap:8px}
+    body.inter #helpPanel{grid-column:1 / span 2}
+    body.inter #stageBtn{display:none}
+  }
+  .grid{display:grid;grid-template-columns:repeat(12,1fr);gap:6px}
+  button,select{background:#3a3350;color:var(--ink);border:1px solid #4b4366;border-radius:10px;padding:8px 10px;font-size:14px;cursor:pointer}
+  button:hover{border-color:var(--accent)}
+  button.on{background:var(--accent);color:#1d1a24;border-color:var(--accent)}
+  .cbtn{padding:10px 2px;font-size:13px;min-height:44px}
+  .cbtn.black{background:#231f30}
+  .cbtn.active{background:var(--accent2);color:#111}
+  label{font-size:13px;color:var(--muted)}
+  .knobs{display:grid;grid-template-columns:repeat(12,1fr);gap:10px}
+  .knob{display:flex;flex-direction:column;gap:4px;font-size:12px;color:var(--muted)}
+  .knob input{width:100%}
+  .knob button{font-size:11px;padding:3px 4px}
+  .mem{min-width:46px}.mem.full{border-color:var(--accent2)}.mem.flash{background:var(--accent2);color:#111}
+  .knob button.learning{background:var(--accent);color:#111}
+  #start{position:fixed;inset:0;background:rgba(20,16,28,.94);display:flex;align-items:center;justify-content:center;flex-direction:column;gap:18px;z-index:9;text-align:center;padding:20px}
+  #start button{font-size:22px;padding:16px 30px;background:var(--accent);color:#111;border:none}
+  #monitor{font-family:ui-monospace,monospace;font-size:12px;color:var(--muted);min-height:16px}
+  details summary{cursor:pointer;color:var(--muted)}
+  .help{font-size:14px;line-height:1.5;color:var(--ink)}
+  .help b{color:var(--accent)}
+  body.stage header,body.stage #knobsPanel,body.stage #helpPanel{display:none}
+  body.stage #soundPanel{padding:8px 12px}body.stage #soundPanel .row{margin-top:4px!important}
+  body.stage main{padding:8px;gap:8px;max-width:none}
+  body.stage #chordPanel{padding:6px}
+  body.stage #chordName{font-size:30px;min-height:36px}
+  body.stage #strings{height:calc(100vh - 500px);min-height:200px}
+  body.stage .cbtn{min-height:56px;font-size:15px}
+  body.stage #stageBtn{top:12px;bottom:auto;padding:6px 10px}
+  #toast{position:fixed;left:50%;top:18%;transform:translateX(-50%);background:rgba(20,16,28,.9);color:var(--ink);padding:12px 22px;border-radius:14px;font-size:22px;opacity:0;transition:opacity .25s;pointer-events:none;z-index:8}
+  #stageBtn{position:fixed;right:12px;bottom:12px;z-index:5;background:var(--accent);color:#111;border:none;font-weight:600}
+  @media (max-width:800px){.grid{grid-template-columns:repeat(6,1fr)}.knobs{grid-template-columns:repeat(4,1fr)}}
+</style>
+</head>
+<body>
+<div id="start">
+  <h1>Ruthi<span>chord</span></h1>
+  <div style="color:var(--muted);max-width:460px">Branche le clavier, puis touche le bouton pour réveiller le son.</div>
+  <button id="startBtn">Jouer ✨</button>
+</div>
+
+<header>
+  <h1>Ruthi<span>chord</span></h1>
+  <div id="midi">MIDI : recherche…</div><div style="font-size:11px;color:var(--muted);margin-left:auto">version du 29/12 · pads = raccourcis</div>
+</header>
+
+<main>
+  <section class="panel" id="chordPanel">
+    <div id="chordName">Do</div>
+    <div id="chordSub">Choisis un accord avec le clavier, puis gratte les cordes</div>
+  </section>
+
+  <section class="panel">
+    <canvas id="strings"></canvas>
+    <div class="row" style="margin-top:8px;justify-content:space-between">
+      <label>Gratte ici à la souris ou au doigt, sur la plaque, ou en balayant le joystick de gauche à droite</label>
+      <div class="row">
+        <button id="latchBtn">Accord tenu : non</button>
+        <label>Accords</label><select id="padType" title="Son des accords joués au clavier"></select><input type="range" id="padMixUi" min="0" max="1" step="0.01" style="width:80px" title="Mélange des deux sons d'accords"><select id="padType2" title="Second son des accords"></select>
+        <select id="voicingSel" title="Disposition des notes de l'accord"></select>
+      </div>
+    </div>
+  </section>
+
+  <section class="panel" id="soundPanel">
+    <div class="row">
+      <label>Son</label><select id="voice"></select>
+      <label>Sous-son</label><select id="subvoice"></select>
+      <label>Mélange</label><input type="range" id="mixUi" min="0" max="1" step="0.01" style="width:120px">
+      <span style="flex:1"></span>
+      <button id="recBtn">● Boucle</button>
+      <button id="loopStop">■ Effacer</button>
+      <button id="exportLoop" title="Enregistre un tour de boucle en fichier audio">⬇ Exporter la boucle</button>
+      <button id="recAudio" title="Enregistre tout ce qui est joué, jusqu'au prochain appui">⏺ Enregistrer l'audio</button>
+      <span id="loopState" style="font-size:13px;color:var(--muted);min-width:150px">boucle vide</span>
+    </div>
+    <div class="row" style="margin-top:10px">
+      <label>Mémoires</label>
+      <button class="mem" data-m="0">1</button><button class="mem" data-m="1">2</button>
+      <button class="mem" data-m="2">3</button><button class="mem" data-m="3">4</button>
+      <label id="memHint">clic = rappeler · clic long = sauver</label>
+      <select id="uiLevel" title="Niveau d'interface"><option value="avance">Interface avancée</option><option value="inter">Interface intermédiaire</option></select>
+    </div>
+    <div class="row" style="margin-top:10px">
+      <button id="arpBtn">Arpège : non</button>
+      <select id="arpMode"><option value="up">montant</option><option value="down">descendant</option><option value="updown">aller-retour</option><option value="updown2">aller-retour, notes du bout répétées</option><option value="alberti">basse d'Alberti (1-5-3-5)</option><option value="converge">convergent (bas, haut, vers le milieu)</option><option value="diverge">divergent (du milieu vers les bords)</option><option value="marches">marches de 3 (1-2-3, 2-3-4…)</option><option value="octaves">en octaves (note puis son octave)</option><option value="plaque">accord plaqué répété</option><option value="pouce">picking (pouce)</option><option value="random">au hasard</option></select>
+      <select id="arpRate" title="Vitesse de l'arpège, toujours un multiple du tempo"><option value="0.5">blanches (tempo × ½)</option><option value="1">noires (× 1)</option><option value="2">croches (× 2)</option><option value="3">triolets (× 3)</option><option value="4" selected>doubles croches (× 4)</option><option value="6">sextolets (× 6)</option><option value="8">triples croches (× 8)</option></select>
+      <b id="arpBpmLbl" style="font-size:13px;color:var(--muted)"></b>
+      <select id="arpOct"><option value="1">1 octave</option><option value="2" selected>2 octaves</option><option value="3">3 octaves</option></select>
+      <span style="flex:1"></span>
+      <button id="bankBtn">Ajouter des sons…</button><button id="bankClear">Vider la banque</button>
+      <input type="file" id="bankFile" multiple accept="audio/*,.wav,.mp3,.ogg,.flac,.m4a,.aif,.aiff" style="display:none">
+      <span id="bankInfo" style="font-size:13px;color:var(--muted)">aucune banque chargée</span>
+    </div>
+  </section>
+
+  <section class="panel">
+    <div class="row" style="margin-bottom:10px">
+      <label>Mode</label>
+      <select id="mode">
+        <option value="easy">Facile : tout sonne juste</option>
+        <option value="omni">Omnichord : majeur en bas, mineur en haut</option>
+      </select>
+      <label>Tonalité</label>
+      <select id="tonic"></select>
+      <label>Clavier</label>
+      <span id="melUi" style="display:none"><label>Son mélodie</label><select id="melVoice"></select><label>Volume</label><input type="range" id="melVolUi" min="0" max="1" step="0.01" style="width:80px"></span>
+      <select id="splitSel" title="Ce que fait le clavier du MPK"><option value="chords">accords (avec leur son)</option><option value="split">accords à gauche + mélodie à droite</option><option value="melody">mélodie : une touche = une note</option><option value="silent">accords muets (choisir l'accord, puis gratter)</option></select>
+      <span style="flex:1"></span>
+      <label>Mesure</label>
+      <select id="meterSel" title="Chiffrage de la mesure"></select>
+      <label>Rythme</label>
+      <select id="rhythm"></select>
+      <label>Tempo</label><input type="range" id="tempoUi" min="0" max="1" step="0.01" style="width:110px">
+      <b id="meterInfo" style="font-size:12px;color:var(--muted)"></b>
+      <select id="variant" title="Variante du rythme"></select>
+      <button id="fillBtn" title="Un fill de batterie à la fin de chaque 4e mesure">Fill : non</button>
+      <button id="rhythmBtn">▶ Rythme</button>
+    </div>
+    <div class="row" style="margin-bottom:10px">
+      <label>Batterie</label>
+      <select id="drumSrc"><option value="rythme">du rythme</option><option value="both">rythme + mon beat</option><option value="beat">mon beat seul (basse et accords du rythme)</option></select>
+      <span style="flex:1"></span>
+      <label>Accompagnement</label><button id="autoBassBtn" class="on">Basse : oui</button><button id="autoChordsBtn" class="on">Accords : oui</button>
+      <button id="beatClear">Effacer mon beat</button>
+      <span id="beatInfo" style="font-size:13px;color:var(--muted)">beat vide</span>
+    </div>
+    <div class="grid" id="chordGrid"></div>
+  </section>
+
+  <section class="panel" id="fxPanel">
+    <div class="row" style="margin-bottom:8px"><label>Effets</label><button id="knobModeBtn"></button></div>
+    <div class="knobs" id="fxGrid" style="grid-template-columns:repeat(8,1fr)"></div>
+  </section>
+
+  <section class="panel" id="knobsPanel">
+    <div class="knobs" id="knobs"></div>
+    <div class="row" style="margin-top:10px">
+      <button id="learnPlate">Apprendre la plaque</button>
+      <button id="learnPads" title="Si les pads jouent des accords : clique ici puis touche le pad 1 de la banque A">Apprendre les pads</button>
+      
+      <button id="resetMap">Réglages MIDI par défaut</button>
+      <span id="monitor"></span>
+    </div>
+  </section>
+
+  <section class="panel help" id="helpPanel">
+    <details>
+      <summary>Mode d'emploi</summary>
+      <p><b>Clavier, octave du bas :</b> chaque touche choisit un accord. En mode Facile, les touches blanches donnent les accords de la tonalité, donc tout va ensemble. Les touches noires ajoutent des accords « couleur ».</p>
+      <p><b>Clavier, octave du haut :</b> les mêmes accords, enrichis (7e, 9e), pour un son plus rêveur.</p>
+      <p><b>Plaque à gratter</b> (boîte Pico ou Playtron) : chaque bande joue une note de l'accord. Si l'ordre des bandes n'est pas bon, clique « Apprendre la plaque » puis touche les 12 bandes de gauche à droite.</p>
+      <p><b>Boutons OCTAVE :</b> changent de famille d'accords, comme les rangées de l'Omnichord. Mode Facile : octave -1 = suspendus, 0 = simples (bas) et rêveurs (haut), +1 = rêveurs et jazz. Mode Omnichord : septièmes, majeurs, mineurs, diminués, augmentés.</p>
+      <p><b>Pads = raccourcis.</b> Allume le bouton <b>PROG CHANGE</b> du MPK (une fois), puis : rangée du bas, pad 1 = rythme marche/arrêt · pad 2 = accord tenu oui/non · pad 3 = arpège marche/arrêt · pad 4 = <b>tout couper</b> (kill switch : silence immédiat, rythme et boucle en pause). Rangée du haut, la boucle comme une pédale de boucle : pad 5 = <b>Boucle</b> (1er appui : prête, l'enregistrement part à la 1re note ; 2e appui : la boucle se ferme et tourne ; appui suivant : superposer une couche, puis encore un appui pour la valider) · pad 6 = <b>Stop / relancer</b> · pad 7 = <b>Annuler</b> la dernière couche · pad 8 = <b>Effacer</b> (deux appuis rapprochés). Banque A et banque B font la même chose.</p>
+      <p><b>Deux touches à la fois :</b> en mode Omnichord, la même note dans deux rangées se combine (majeur + mineur = diminué, majeur + 7e = maj7, mineur + 7e = m7, les trois = augmenté). En mode Facile, la même note dans les deux octaves donne la version jazz. Lâcher une touche revient à l'accord encore tenu.</p>
+      <p><b>Son des accords :</b> à côté de « Nappe d'accord », deux menus et un curseur de mélange choisissent le son des accords tenus au clavier : 7 nappes tenues (Omnichord, chaude, orgue, accordéon, cordes, chœur, verre) ou n'importe quel son de la plaque « frappé » d'un coup. On peut mélanger deux sons, par exemple cordes + harpe frappée. Le menu « Son » ne change que la plaque et l'arpège, comme sur l'Omnichord.</p>
+      <p><b>Disposition de l'accord :</b> le menu à côté des sons d'accords choisit quelles notes sonnent et où. Serré en position fondamentale (la note qui donne son nom à l'accord en bas, 3 ou 4 notes + une basse), renversements doux (l'accord suivant garde les notes communes et bouge le moins possible, comme un pianiste), ouvert (notes écartées sur deux octaves, son ample), plein (doublé à l'octave), quintes (son puissant, rock et trap) et aérien (dans l'aigu, sans basse). Le nombre de notes jouées s'affiche sous le nom de l'accord.</p>
+      <p><b>Menu « Clavier » :</b> « accords » = chaque touche joue son accord ; « accords + mélodie » = les 7 touches blanches de gauche (jusqu’au 1er Si) pour les accords, à partir du 2e Do une note simple — même après OCTAVE : après un changement d’octave vers le haut, touche une fois une note tout à droite pour recaler ; « mélodie » = tout le clavier joue des notes simples, sensibles à la force ; dans ces deux modes, « Son mélodie » et « Volume » (à côté du menu) règlent le son et le volume des notes, indépendamment des accords ; « accords muets » = la touche choisit l'accord sans le faire sonner, pour le gratter sur la plaque ou le laisser à l'arpège et au rythme (comme sur l'Omnichord). Les notes jouées sont aussi enregistrées dans la boucle.</p>
+      <p><b>Mesures :</b> le menu « Mesure » (à gauche du rythme) choisit le chiffrage. La famille « Mesures » propose 2/4, 6/8, 12/8 et des mesures impaires : 5/4 dansant (1-2-3, 1-2), 5/4 hypnotique, 7/4 (1-2-3-4, 1-2-3), 7/8 nerveux, 9/8 balkan, 10/4 flottant (3+3+2+2) et 16/8 « pyramide » (3+3+4+3+3), dans l'esprit des morceaux de Radiohead. La mesure et la façon de la compter s'affichent à côté du rythme. La boucle, l'arpège et les fills se calent sur ces mesures.</p>
+      <p><b>Boucle :</b> une boucle garde le son avec lequel elle a été jouée (son, nappe, disposition de l'accord) : tu peux changer de son pour jouer par-dessus sans modifier la boucle.</p>
+      <p><b>Variantes :</b> chaque rythme existe en 5 versions : léger (l'essentiel), normal, plein (notes fantômes, charleston et shaker en doubles croches), énergique (en plus, grosse caisse sur chaque temps et charleston ouvert) et demi-tempo (la batterie et la basse deux fois plus lentes, le charleston garde sa vitesse : effet très « trap »). « Fill : oui » ajoute un roulement de batterie à la fin de chaque 4e mesure, puis une cymbale.</p>
+      <p><b>Mon beat :</b> « ● Enregistrer au pad » lance le rythme : tape ton beat sur les pads, chaque coup est calé sur la mesure et rejoué en boucle (plus tu tapes fort, plus il sonne fort). Le menu Batterie choisit d'entendre la batterie du rythme, ton beat par-dessus, ou ton beat seul avec la basse et les accords du rythme. Un beat est gardé pour chaque rythme.</p>
+      <p><b>Rythmes :</b> classiques (pop, valse, bossa, disco, ballade, swing), afro et caraïbes (afrobeats, amapiano, coupé-décalé, dancehall, reggae, zouk, kompa, kizomba, soca, bouyon, shatta) et urbains (boom bap, trap, drill). Chaque rythme règle son tempo idéal (nombre entre parenthèses), que le potard Tempo ajuste ensuite. Basse et accords suivent l'accord joué, comme l'accompagnement automatique de l'Omnichord ; les boutons « Basse » et « Accords » (ligne Batterie) les coupent pour ne garder que la batterie.</p>
+      <p><b>Arpège :</b> une fois enclenché, il continue sur le dernier accord joué, même touche lâchée (le pad 4 l'arrête) ; l'accord s'égrène tout seul, note par note, avec le son choisi. Sa vitesse est toujours un multiple du tempo (noires, croches, triolets, doubles croches…) et ses notes tombent pile sur la grille du rythme, avec le même swing. Choisis le sens, la vitesse et l'étendue. Avec « Accord tenu », l'arpège continue mains libres.</p>
+      <p><b>Banque de sons :</b> « Ajouter des sons… » accepte des fichiers WAV, MP3, OGG ou FLAC, gardés dans la tablette, même hors ligne. Un fichier « piano_C4.wav » crée un son « ★ piano » (plusieurs fichiers « piano_C3 », « piano_G4 »… = meilleure qualité). Les fichiers qui commencent par kick, snare, clap, rim, hat, openhat, shaker, conga, cowbell, clave ou tom remplacent la batterie, et « 808_C2.wav » remplace la basse 808.</p>
+      <p><b>Interface :</b> en haut, « avancée » montre tous les réglages ; « intermédiaire » met les trois instruments côte à côte (accords, arpège, mélodie), avec un seul son chacun, sans mélange, et cache les réglages techniques. Le choix est gardé.</p>
+      <p><b>Accord tenu :</b> l'accord continue après avoir lâché la touche ; une autre touche change d'accord ; le pad 4 (tout couper) l'arrête.</p>
+      <p><b>Effets :</b> 8 effets en série sur tout le son : phaser, filtre balayé (s'ouvre et se ferme sur une mesure), saturation, pompe (le son s'efface sur chaque temps puis remonte), vibrato, écho (croche pointée calée sur le tempo), grande réverb et compresseur. Chaque effet a un bouton marche/arrêt et un curseur de dosage. Le bouton « Potards du MPK : effets » transforme les 8 potards en commandes d'effets : potard 1 = phaser… potard 8 = compresseur ; tourner règle le dosage, tout à gauche = coupé. Reclique pour retrouver les réglages habituels.</p>
+      <p><b>Exporter :</b> « ⬇ Exporter la boucle » rejoue la boucle depuis le début et en fait un fichier WAV (un tour), rangé dans Téléchargements. « ⏺ Enregistrer l'audio » enregistre tout ce que tu joues, jusqu'au prochain appui.</p>
+      <p><b>Boucle :</b> clique « ● Boucle », joue des accords (et des cordes), puis reclique : ce que tu as joué tourne en boucle et tu peux gratter par-dessus. Avec le rythme allumé, la boucle se cale sur les mesures.</p>
+      <p><b>Joystick :</b> balayé de gauche à droite, il gratte toutes les cordes.</p>
+      <p><b>Potards :</b> mélange son / sous-son, volume accords, volume harpe, tempo, durée des notes, réverbération, volume rythme, volume général. Si un potard ne répond pas, clique « apprendre » sous son nom puis tourne le potard voulu.</p>
+      <p><b>Sans clavier :</b> touches Q (ou A) S D F G H J de l'ordinateur pour les accords, en AZERTY comme en QWERTY ; rangée du haut Z (ou W) E T Y U pour les touches noires ; Maj = version enrichie, chiffres 1 à 0 pour les cordes, espace pour arrêter.</p>
+      <p><b>Mode tablette :</b> le bouton en bas à droite passe en plein écran avec les accords et une grande plaque à gratter, jouable à plusieurs doigts. Ça marche aussi sans le MPK.</p>
+      <p>Garde l'octave du MPK sur sa position par défaut. Fonctionne dans Chrome ou Edge.</p>
+    </details>
+  </section>
+</main>
+<button id="stageBtn">Mode tablette</button>
+<div id="toast"></div>
+
+<script>
+"use strict";
+// ---------- Musique ----------
+const NAMES_FR = ["Do","Do♯","Ré","Mi♭","Mi","Fa","Fa♯","Sol","La♭","La","Si♭","Si"];
+const NAMES_EN = ["C","C#","D","Eb","E","F","F#","G","Ab","A","Bb","B"];
+const TYPES = {
+  maj:{iv:[0,4,7],fr:"",en:""},
+  min:{iv:[0,3,7],fr:" mineur",en:"m"},
+  "7":{iv:[0,4,7,10],fr:" sept",en:"7"},
+  add9:{iv:[0,4,7,14],fr:" add9",en:"add9"},
+  m7:{iv:[0,3,7,10],fr:" mineur 7",en:"m7"},
+  "9":{iv:[0,4,7,10,14],fr:" neuf",en:"9"},
+  maj7:{iv:[0,4,7,11],fr:" maj7",en:"maj7"},
+  sus4:{iv:[0,5,7],fr:" sus4",en:"sus4"},
+  sus2:{iv:[0,2,7],fr:" sus2",en:"sus2"},
+  "7sus4":{iv:[0,5,7,10],fr:" 7 sus4",en:"7sus4"},
+  m9:{iv:[0,3,7,10,14],fr:" mineur 9",en:"m9"},
+  dim:{iv:[0,3,6,9],fr:" diminué",en:"dim7"},
+  aug:{iv:[0,4,8],fr:" augmenté",en:"aug"},
+};
+// Familles d'accords selon l'octave du clavier (boutons OCTAVE du MPK) — comme les rangées de l'Omnichord
+const FAM_EASY = {"-1":{name:"suspendus",maj:"sus4",min:"sus2","7":"7sus4"}, 0:{name:"simples"}, 1:{name:"rêveurs",maj:"add9",min:"m7","7":"9"}, 2:{name:"jazz",maj:"maj7",min:"m9","7":"9"}};
+const FAM_OMNI = {"-2":{name:"augmentés",t:"aug"}, "-1":{name:"septièmes",t:"7"}, 0:{name:"majeurs",t:"maj"}, 1:{name:"mineurs",t:"min"}, 2:{name:"diminués",t:"dim"}};
+// Mode facile : touche physique (classe de hauteur) -> [degré en demi-tons, type]
+const EASY = {0:[0,"maj"],2:[2,"min"],4:[4,"min"],5:[5,"maj"],7:[7,"maj"],9:[9,"min"],11:[7,"7"],
+              1:[10,"maj"],3:[3,"maj"],6:[2,"maj"],8:[8,"maj"],10:[5,"min"]};
+const RICH = {maj:"add9",min:"m7","7":"9"};
+const ROMAN = {0:"I",2:"II",3:"♭III",4:"III",5:"IV",7:"V",8:"♭VI",9:"VI",10:"♭VII"};
+
+const S = { // état
+  mode:"easy", tonic:0, chord:{root:0,type:"maj"}, held:null, latch:false, padSound:true,
+  rhythmOn:false, rhythm:"Pop", low:48,
+  p:{bright:.6,mix:0,vib:0,arpSpeed:.67,melVol:.8,chordVol:.45,harpVol:.8,tempo:.4,decay:.45,reverb:.35,drumVol:.55,master:.8},
+};
+const KNOBS = [["mix","Mélange"],["chordVol","Accords"],["harpVol","Harpe"],["tempo","Tempo"],
+               ["decay","Résonance"],["reverb","Réverb"],["drumVol","Rythme"],["master","Volume"],["vib","Vibrato (joystick ↑)"],["arpSpeed","Vitesse arpège (× tempo)"],["padMix","Mélange accords"],["melVol","Volume mélodie"]];
+let ccMap = {}, padMap = {};
+function defaultMaps(){ ccMap={}; KNOBS.slice(0,8).forEach(([k],i)=>ccMap[i+1]=k); padMap={}; }
+function loadMaps(){ try{ const m=JSON.parse(localStorage.getItem("ruthichord-maps")); if(m && !Object.values(m.cc).includes("bright")){ccMap=m.cc;padMap=m.pad;return;} }catch(e){} defaultMaps(); }
+function saveMaps(){ localStorage.setItem("ruthichord-maps",JSON.stringify({cc:ccMap,pad:padMap})); }
+
+function chordFromKey(n, forceOmni){
+  const pc = ((n%12)+12)%12, o = Math.floor((n-S.low)/12);
+  if (S.mode==="omni" || forceOmni){ const f=FAM_OMNI[Math.max(-2,Math.min(2,o))]; return {root:pc, type:f.t, fam:f.name}; }
+  const f=FAM_EASY[Math.max(-1,Math.min(2,o))], [deg,t] = EASY[pc];
+  return {root:(S.tonic+deg)%12, type: f[t]||t, deg:ROMAN[deg], fam:f.name};
+}
+function chordPcs(c){ return [...new Set(TYPES[c.type].iv.map(i=>(c.root+i)%12))]; }
+function chordLabel(c){ return NAMES_FR[c.root]+TYPES[c.type].fr; }
+function chordSymbol(c){ return NAMES_EN[c.root]+TYPES[c.type].en; }
+let NSTR = 12;
+function stringNotes(){
+  const pcs = chordPcs(S.chord), out=[]; let n=52;
+  while(out.length<NSTR){ if(pcs.includes(n%12)) out.push(n); n++; }
+  return out;
+}
+const mtof = m => 440*Math.pow(2,(m-69)/12);
+
+// ---------- Audio ----------
+let melBus=null, recDest=null, ctx, master, comp, dry, wet, conv, harpBus, harpFilter, chordBus, drumBus, bassBus, noiseBuf;
+function initAudio(){
+  ctx = new (window.AudioContext||window.webkitAudioContext)({latencyHint:"interactive"});
+  master = ctx.createGain(); comp = ctx.createDynamicsCompressor();
+  comp.connect(ctx.destination);
+  if(ctx.createMediaStreamDestination){ recDest=ctx.createMediaStreamDestination(); comp.connect(recDest); }
+  conv = ctx.createConvolver(); conv.buffer = makeImpulse(2.8);
+  wet = ctx.createGain(); dry = ctx.createGain();
+  conv.connect(wet); wet.connect(master); dry.connect(master);
+  const bus = () => { const g=ctx.createGain(); g.connect(dry); g.connect(conv); return g; };
+  harpBus = bus(); chordBus = bus(); melBus = bus(); drumBus = ctx.createGain(); drumBus.connect(dry); bassBus = ctx.createGain(); bassBus.connect(dry);
+  harpFilter = ctx.createBiquadFilter(); harpFilter.type="lowpass"; harpFilter.connect(harpBus);
+  noiseBuf = ctx.createBuffer(1, ctx.sampleRate, ctx.sampleRate);
+  const d = noiseBuf.getChannelData(0); for(let i=0;i<d.length;i++) d[i]=Math.random()*2-1;
+  buildFx(); master.connect(fxIn);
+  applyParams();
+}
+function makeImpulse(sec){
+  const len = ctx.sampleRate*sec, b = ctx.createBuffer(2,len,ctx.sampleRate);
+  for(let c=0;c<2;c++){ const d=b.getChannelData(c); for(let i=0;i<len;i++) d[i]=(Math.random()*2-1)*Math.pow(1-i/len,3); }
+  return b;
+}
+// Courbe des volumes en décibels (comme une vraie table de mixage) : plus de finesse en bas, et un maximum plus fort.
+// 0 = coupé ; à mi-course, à peu près comme avant ; tout à droite, presque 2 fois le volume maximum d'avant.
+function volCurve(v, oldMax){ if(v<0.01) return 0; return oldMax*1.9*Math.pow(10,(v-1)*24/20); }
+function applyParams(){
+  if(!ctx) return; const p=S.p, t=ctx.currentTime;
+  master.gain.setTargetAtTime(volCurve(p.master,0.9),t,.05);
+  harpBus.gain.setTargetAtTime(volCurve(p.harpVol,0.6),t,.05);
+  // Balance mélodie / accords (mode « accords + mélodie ») : au-delà du milieu, les accords baissent aussi, jusqu'à -10 dB.
+  const mv=p.melVol??0.8, duck = (S.kb==="split" && mv>0.5) ? 1-(mv-0.5)*1.4 : 1;
+  chordBus.gain.setTargetAtTime(volCurve(p.chordVol,0.5)*duck,t,.05);
+  bassBus.gain.setTargetAtTime(volCurve(p.chordVol,0.9)*duck,t,.05);
+  if(melBus) melBus.gain.setTargetAtTime(mv<0.02?0:0.12*Math.pow(25,mv),t,.05); // 0,12 à 3 (environ ×25, soit 28 dB d'écart)
+  if(fxIn) applyFx();
+  drumBus.gain.setTargetAtTime(volCurve(p.drumVol,0.8),t,.05);
+  wet.gain.setTargetAtTime(p.reverb*1.5,t,.05); dry.gain.setTargetAtTime(1-p.reverb*0.5,t,.05);
+  harpFilter.frequency.setTargetAtTime(800+p.bright*7000,t,.05);
+}
+const tempo = () => Math.round(60+S.p.tempo*100);
+
+// ---------- Sons ----------
+// Trois familles de sons, tous fabriqués sur place (aucun fichier nécessaire) :
+// 1. synthèse par oscillateurs (additive / FM), comme l'Omnichord ;
+// 2. cordes pincées modélisées (algorithme de Karplus-Strong), calculées une fois puis gardées en mémoire ;
+// 3. échantillons chargés par l'utilisateur (« Banque de sons »).
+// parts : [forme d'onde, multiple de fréquence, niveau, désaccord en cents, durée relative]
+const VOICES = {
+  omni:   {name:"Omni pulsé",      parts:[["square",1,.28,0],["sine",.5,.35,0]], att:.005, dec:1,   cut:1800, trem:[6.5,.55], vib:[5,.15]},
+  harpe:  {name:"Harpe",           ks:{bright:.55,pos:.28,t60:3.4}, cut:9000},
+  kora:   {name:"Kora",            ks:{bright:.9,pos:.09,t60:2.4}, cut:11000},
+  steel:  {name:"Steel drum",      parts:[["sine",1,.75,-4,1],["sine",1,.35,5,1],["sine",2,.45,0,.55],["sine",3,.2,0,.35],["sine",4.03,.07,0,.2]], att:.003, dec:1.1, cut:7000, strike:.12},
+  rhodes: {name:"Piano Rhodes",    parts:[["sine",1,.9,0,1],["sine",7,.05,0,.05]], fm:[1,1.5,.5], att:.003, dec:1.3, cut:5000, trem:[4.5,.25]},
+  balafon:{name:"Balafon",         parts:[["sine",1,1,0,1],["sine",3.93,.35,0,.3],["sine",9.2,.12,0,.12]], att:.001, dec:.45, cut:9000, strike:.3, buzz:true},
+  nylon:  {name:"Guitare nylon",   ks:{bright:.35,pos:.18,t60:2.2}, cut:6000},
+  kalimba:{name:"Kalimba",         parts:[["sine",1,1,0,1],["sine",5.95,.22,0,.12],["sine",2.01,.05,0,.3]], att:.001, dec:.9, cut:8000, strike:.12},
+  omnitr: {name:"Omni trémolo",    parts:[["triangle",1,.6,0],["sine",2,.15,0]], att:.005, dec:1.1, cut:3000, trem:[5,.8]},
+  guitare:{name:"Guitare acier",   ks:{bright:.75,pos:.14,t60:2.8}, cut:9000},
+  marimba:{name:"Marimba",         parts:[["sine",1,1,0,1],["sine",4,.2,0,.25],["sine",10,.04,0,.08]], att:.002, dec:.8, cut:8000, strike:.06},
+  pluck:  {name:"Pluck afro",      parts:[["sawtooth",1,.6,-7],["sawtooth",1,.6,7],["square",.5,.28,0]], att:.002, dec:.35, cut:4200, fenv:true},
+  cordes: {name:"Cordes synthé",   parts:[["sawtooth",1,.25,-8],["sawtooth",1,.25,8]], att:.25, dec:1.5, cut:2200, vib:[5,.35]},
+  synth80:{name:"Synthé 80",       parts:[["sawtooth",1,.3,-10],["square",1,.22,10]], att:.01, dec:1, cut:3500, fenv:true, vib:[5.5,.2]},
+  boite:  {name:"Boîte à musique", parts:[["sine",1,.8,0],["sine",4,.25,0,.4],["sine",5.4,.12,0,.3]], att:.002, dec:.5, cut:9000},
+  piano:  {name:"Piano FM",        parts:[["sine",1,.9,0]], fm:[1,3.5,.35], att:.003, dec:.8, cut:5000},
+  verre:  {name:"Célesta",         parts:[["sine",1,.7,0],["sine",2.76,.2,0,.4],["sine",5.4,.08,0,.25]], att:.002, dec:.7, cut:8000, vib:[6,.08]},
+};
+let VOICE_KEYS = Object.keys(VOICES);
+S.voice="omni"; S.sub="cordes";
+
+// Cordes pincées modélisées : un bruit filtré circule dans une ligne à retard de la longueur de la corde.
+const ksCache=new Map();
+function ksT60(v){ return Math.round(v.ks.t60*(0.3+S.p.decay*2.2)*4)/4; }
+function ksBuffer(v,m){
+  const t60=ksT60(v), key=v.name+"|"+m+"|"+t60;
+  let b=ksCache.get(key); if(b){ ksCache.delete(key); ksCache.set(key,b); return b; }
+  const sr=ctx.sampleRate, f=mtof(m), P=sr/f, len=Math.floor(sr*Math.min(3.2,t60*0.6+0.25));
+  b=ctx.createBuffer(1,len,sr); const y=b.getChannelData(0);
+  const N=Math.max(2,Math.floor(P)), exc=new Float32Array(N);
+  let lp=0; const a=0.12+v.ks.bright*0.85;
+  for(let i=0;i<N;i++){ lp+=a*((Math.random()*2-1)-lp); exc[i]=lp; }
+  const pd=Math.max(1,Math.round(v.ks.pos*N));
+  const D=P-0.5, Di=Math.max(1,Math.floor(D)), fr=D-Di, rho=Math.pow(10,-3/(f*t60));
+  for(let n=0;n<len;n++){
+    let s=0;
+    if(n-Di-2>=0) s=0.5*((1-fr)*y[n-Di]+y[n-Di-1]+fr*y[n-Di-2]);
+    else if(n-Di>=0) s=y[n-Di];
+    const e = n<N ? exc[n]-(n>=pd?exc[n-pd]*0.9:0) : 0;
+    y[n]=e+rho*s;
+  }
+  // filtre anti-continu, normalisation, fondu final
+  let x1=0,y1=0,pk=0;
+  for(let n=0;n<len;n++){ const x=y[n]; const o=x-x1+0.995*y1; x1=x; y1=o; y[n]=o; if(n<sr*0.08) pk=Math.max(pk,Math.abs(o)); }
+  const g=0.5/(pk||1), fade=Math.floor(len*0.2);
+  for(let n=0;n<len;n++){ y[n]*=g*(n>len-fade?(len-n)/fade:1); }
+  ksCache.set(key,b); if(ksCache.size>160) ksCache.delete(ksCache.keys().next().value);
+  return b;
+}
+// Pré-calcule les notes utiles d'un son modélisé, par petits morceaux, pour éviter tout à-coup en jouant.
+let warmQ=[], warmT=null;
+function warmVoice(k){
+  const v=VOICES[k]; if(!ctx||!v||!v.ks) return;
+  for(let m=40;m<=88;m++) warmQ.push([v,m]);
+  if(!warmT) warmT=setTimeout(warmStep,30);
+}
+function warmStep(){ warmT=null; const t=performance.now(); while(warmQ.length && performance.now()-t<12){ const [v,m]=warmQ.shift(); ksBuffer(v,m); } if(warmQ.length) warmT=setTimeout(warmStep,30); }
+function warmAll(){ warmQ=[]; [S.voice,S.sub,"nylon"].forEach(warmVoice); }
+
+function nearestSample(list,m){ let best=list[0]; for(const s of list) if(Math.abs(s.m-m)<Math.abs(best.m-m)) best=s; return best; }
+function noiseHit(t,freq,q,level,len,bus){
+  const src=ctx.createBufferSource(); src.buffer=noiseBuf; const f=ctx.createBiquadFilter(), g=ctx.createGain();
+  f.type="bandpass"; f.frequency.value=Math.min(16000,freq); f.Q.value=q; src.connect(f); f.connect(g); g.connect(bus);
+  g.gain.setValueAtTime(level,t); g.gain.exponentialRampToValueAtTime(0.0001,t+len); src.start(t,Math.random()*0.5); src.stop(t+len+0.02);
+}
+function playVoice(v, m, vel, level, t0, bus){
+  const t=t0||ctx.currentTime, f=mtof(m), dur=(0.3+S.p.decay*6.5)*(v.dec||1), end=t+dur+0.15;
+  bus=bus||harpBus;
+  const flt=ctx.createBiquadFilter(); flt.type="lowpass"; flt.frequency.value=v.cut||12000; flt.connect(bus);
+  if(v.fenv){ flt.frequency.setValueAtTime(v.cut,t); flt.frequency.exponentialRampToValueAtTime(Math.max(300,v.cut/6),t+dur*0.5); }
+  let out=flt;
+  if(v.trem){ const tg=ctx.createGain(), lfo=ctx.createOscillator(), lg=ctx.createGain();
+    tg.gain.value=1-v.trem[1]/2; lfo.frequency.value=v.trem[0]; lg.gain.value=v.trem[1]/2;
+    lfo.connect(lg); lg.connect(tg.gain); tg.connect(flt); lfo.start(t); lfo.stop(end+1); out=tg; }
+  const vd=(v.vib?v.vib[1]:0)+S.p.vib*1.2;
+  const mkVib=(target,scale)=>{ const lfo=ctx.createOscillator(), vg=ctx.createGain(); lfo.frequency.value=v.vib?v.vib[0]:5.5; vg.gain.value=scale*vd; lfo.connect(vg); vg.connect(target); lfo.start(t); lfo.stop(end+1); };
+  if(v.ks || v.smp){
+    let buf, rate=1;
+    if(v.ks) buf=ksBuffer(v,m); else { const s=nearestSample(v.smp,m); buf=s.buf; rate=Math.pow(2,(m-s.m)/12); }
+    const src=ctx.createBufferSource(), g=ctx.createGain(); src.buffer=buf; src.playbackRate.value=rate;
+    if(vd>0.001) mkVib(src.detune,12);
+    const lv=(v.ks?1.7:0.7)*vel*level; g.gain.setValueAtTime(lv,t);
+    src.connect(g); g.connect(out); src.start(t);
+    if(v.smp){ g.gain.setTargetAtTime(0,t+dur,dur*0.3); src.stop(t+dur*2.5); }
+    return;
+  }
+  const g=ctx.createGain(); g.gain.value=0.35*vel*level; g.connect(out);
+  let vib=null; if(vd>0.001){ vib=ctx.createGain(); vib.gain.value=f*0.01*vd; const lfo=ctx.createOscillator(); lfo.frequency.value=v.vib?v.vib[0]:5.5; lfo.connect(vib); lfo.start(t); lfo.stop(end); }
+  v.parts.forEach(([type,mult,amp,det,pd],k)=>{
+    const o=ctx.createOscillator(), og=ctx.createGain(); o.type=type; o.frequency.value=f*mult; o.detune.value=det;
+    const d=dur*(pd||1);
+    og.gain.setValueAtTime(0,t); og.gain.linearRampToValueAtTime(amp,t+v.att); og.gain.exponentialRampToValueAtTime(0.0001*amp+1e-6,t+v.att+d);
+    if(vib) vib.connect(o.frequency);
+    if(v.fm && k===0){ const mo=ctx.createOscillator(), mg=ctx.createGain(); mo.frequency.value=f*v.fm[0];
+      mg.gain.setValueAtTime(f*v.fm[1],t); mg.gain.exponentialRampToValueAtTime(f*0.02,t+v.fm[2]);
+      mo.connect(mg); mg.connect(o.frequency); mo.start(t); mo.stop(end); }
+    o.connect(og); og.connect(g); o.start(t); o.stop(t+v.att+d+0.05);
+  });
+  if(v.strike) noiseHit(t, f*4, 1.5, v.strike*vel*level, 0.012, out);
+  if(v.buzz) noiseHit(t, f*2, 6, 0.08*vel*level, 0.18, out);
+}
+// Mode mélodie : une touche = une note simple, jouée avec le son de la plaque (et enregistrée dans la boucle).
+S.melVoice="plaque";
+function melodyNote(m, vel){ if(!ctx) return; const v=S.melVoice==="plaque"?null:VOICES[S.melVoice];
+  if(v) playVoice(v, m, 0.35+0.6*vel, 1, 0, melBus); else { const k=S.voice, mx=S.p.mix; playVoice(VOICES[k], m, 0.35+0.6*vel, Math.cos(mx*Math.PI/2), 0, melBus); if(mx>0.02) playVoice(VOICES[S.sub]||VOICES.cordes, m, 0.35+0.6*vel, Math.sin(mx*Math.PI/2), 0, melBus); } rec("note",m,vel); const ns=stringNotes(); const i=ns.indexOf(ns.reduce((a,b)=>Math.abs(b-m)<Math.abs(a-m)?b:a)); if(i>=0) flash(i); }
+function playBoth(m, vel, t){
+  const mix=S.p.mix;
+  if(mix<0.98) playVoice(VOICES[S.voice], m, vel, Math.cos(mix*Math.PI/2), t);
+  if(mix>0.02) playVoice(VOICES[S.sub]||VOICES.cordes, m, vel, Math.sin(mix*Math.PI/2), t);
+}
+function pluck(i, vel=0.8){
+  if(!ctx) return; const notes=stringNotes(); const m=notes[i]; if(m==null) return;
+  playBoth(m, vel);
+  rec("pluck",i,vel);
+  flash(i);
+}
+
+// Nappe d'accord (tenue) et basse
+let padVoices=[];
+// Dispositions de l'accord (voicings) : quelles notes, dans quel ordre et à quelle hauteur.
+const VOICINGS={
+  serre:  "Serré (fondamentale en bas)",
+  doux:   "Renversements doux (comme un pianiste)",
+  ouvert: "Ouvert / large (5 notes + basse)",
+  plein:  "Plein, doublé à l'octave (6-8 notes + basse)",
+  quintes:"Quintes, son « puissant » (3 notes + basse)",
+  aerien: "Aérien, dans l'aigu, sans basse",
+};
+S.voicingType="serre"; S.lastV=null;
+function closeV(c,low=53){ return chordPcs(c).map(pc=>{ let n=low; while(n%12!==pc) n++; return n; }).sort((a,b)=>a-b); }
+function computeVoicing(c){
+  const iv=TYPES[c.type].iv, r0=48+c.root%12, close=closeV(c);
+  switch(S.voicingType){
+    case "doux": { // on choisit le renversement le plus proche de l'accord précédent : les notes bougent le moins possible
+      const pcs=chordPcs(c); let best=close, bd=1e9;
+      for(let k=0;k<pcs.length;k++){ for(const low of [50,53,56]){
+        const rot=pcs.slice(k).concat(pcs.slice(0,k)); const ns=[]; let n=low; rot.forEach(pc=>{ while(n%12!==pc) n++; ns.push(n); n++; });
+        const prev=S.lastV||close; let dist=0; ns.forEach((m,i)=>dist+=Math.abs(m-(prev[Math.min(i,prev.length-1)])));
+        if(ns[ns.length-1]<=76 && dist<bd){ bd=dist; best=ns; } } }
+      return best; }
+    case "ouvert": { const ns=[r0, r0+iv[2], r0+iv[1]+12]; iv.slice(3).forEach(x=>ns.push(r0+(x%12)+12)); ns.push(r0+24); return [...new Set(ns)].sort((a,b)=>a-b); }
+    case "plein": return [...new Set(close.concat(close.map(m=>m+12)))];
+    case "quintes": return [r0, r0+7, r0+12];
+    case "aerien": return close.map(m=>m+12).concat([close[0]+24]);
+    default: { const ns=[]; let n=48+c.root%12; if(n<52) n+=12; chordPcs(c).forEach(pc=>{ while(n%12!==pc) n++; ns.push(n); n++; }); return ns; }
+  }
+}
+function voicing(c){ if(c===S.chord && S.curV) return S.curV; return computeVoicing(c); }
+function padBass(c){ return S.voicingType==="aerien" ? null : 36+((c.root%12)+12)%12; }
+// Son de la nappe d'accord (touches du clavier), indépendant du son de la plaque, comme sur l'Omnichord.
+const PADS={
+  omni:  {name:"Nappe Omnichord", w:["square","sawtooth"], cut:900, att:.04, lv:.07},
+  chaud: {name:"Nappe chaude",    w:["sawtooth","sawtooth"], det:15, cut:1300, att:.25, lv:.05, vib:true},
+  orgue: {name:"Orgue",           w:["sine","square"], mult2:2, cut:2400, att:.02, lv:.06},
+  accordeon:{name:"Accordéon",    w:["square","sawtooth"], mult2:1, det:14, cut:2800, att:.03, lv:.045, trem:true},
+  cordes:{name:"Cordes",          w:["sawtooth","sawtooth"], det:12, cut:1900, att:.35, lv:.055, vib:true},
+  choeur:{name:"Chœur doux",      w:["triangle","triangle"], det:9, cut:1100, att:.5, lv:.09, vib:true},
+  verre: {name:"Verre (sinus)",   w:["sine","sine"], mult2:2, cut:5000, att:.15, lv:.08},
+};
+// Tous les sons de la plaque peuvent aussi servir pour les accords (joués d'un coup, comme une main qui frappe l'accord).
+function padTypes(){ return Object.keys(PADS).map(k=>[k,PADS[k].name]).concat(VOICE_KEYS.map(k=>["v:"+k,"Frappé : "+VOICES[k].name])); }
+S.padType="omni"; S.padType2="v:harpe"; S.p.padMix=0;
+function padLayer(type, level, t, notes, hasBass=true){
+  if(level<0.02) return;
+  if(type.startsWith("v:")){ const v=VOICES[type.slice(2)]||VOICES.harpe; notes.forEach((m,k)=>playVoice(v, m, (hasBass&&k===notes.length-1)?0.55:0.65, level, t+k*0.01, chordBus)); return; }
+  const P=PADS[type]||PADS.omni;
+  notes.forEach((m,k)=>{
+    const bass = hasBass && k===notes.length-1;
+    const o=ctx.createOscillator(), o2=ctx.createOscillator(), f=ctx.createBiquadFilter(), g=ctx.createGain();
+    o.type=bass?"triangle":P.w[0]; o2.type=bass?"sine":P.w[1];
+    o.frequency.value=mtof(m); o2.frequency.value=mtof(m)*(bass?1.004:(P.mult2||1)); o2.detune.value=bass?0:(P.det||7);
+    f.type="lowpass"; f.frequency.value=bass?600:P.cut+S.p.bright*1200;
+    let out=g;
+    if(!bass && (P.vib||P.trem)){ const lfo=ctx.createOscillator(), lg=ctx.createGain(); lfo.frequency.value=P.trem?6:5;
+      if(P.trem){ const tg=ctx.createGain(); tg.gain.value=0.8; lg.gain.value=0.2; lfo.connect(lg); lg.connect(tg.gain); f.connect(tg); tg.connect(g); out=null; }
+      else { lg.gain.value=6; lfo.connect(lg); lg.connect(o.detune); lg.connect(o2.detune); }
+      lfo.start(t); padVoices.push({o:lfo,lfo:true}); }
+    o.connect(f); o2.connect(f); if(out) f.connect(g); g.connect(chordBus);
+    const lv=(bass?0.22:P.lv)*level;
+    g.gain.setValueAtTime(0,t); g.gain.linearRampToValueAtTime(lv,t+(bass?0.04:P.att));
+    o.start(t); o2.start(t); padVoices.push({o,o2,g,slow:P.att>0.2});
+  });
+}
+function startPad(){
+  stopPad(); if(!ctx||!S.padSound) return;
+  // Les accords du clavier sonnent aussi pendant le rythme ; plus discrets si l'accompagnement automatique joue déjà les accords.
+  const t=ctx.currentTime, c=S.chord, mix=S.p.padMix, duck=(S.rhythmOn&&S.autoChords)?0.45:1;
+  const up=voicing(c), b=padBass(c), notes=b==null?up:up.concat([b]), hasBass=b!=null;
+  const norm=Math.min(1,Math.sqrt(4/Math.max(1,up.length))); // plus de notes = chacune un peu plus douce
+  padLayer(S.padType, Math.cos(mix*Math.PI/2)*duck*norm, t, notes, hasBass);
+  padLayer(S.padType2, Math.sin(mix*Math.PI/2)*duck*norm, t, notes, hasBass);
+}
+function stopPad(){
+  if(!ctx) return; const t=ctx.currentTime;
+  padVoices.forEach(v=>{ if(v.lfo){ v.o.stop(t+1.6); return; } v.g.gain.cancelScheduledValues(t); v.g.gain.setTargetAtTime(0,t,v.slow?0.25:0.06); v.o.stop(t+1.5); v.o2.stop(t+1.5); });
+  padVoices=[];
+}
+// ---------- Accompagnement : basse et accords ----------
+let bassCur=null;
+const shaperCurve=(()=>{ const n=1024, c=new Float32Array(n); for(let i=0;i<n;i++){ const x=i/(n-1)*2-1; c[i]=Math.tanh(x*3); } return c; })();
+function bassNote(t,len,m,kind,glide,vel=1){
+  const f=mtof(m);
+  if(drumSmp["808"] && (kind==="808"||kind==="log")){ playSmp(drumSmp["808"],t,bassBus,0.9*vel,Math.pow(2,(m-drumSmp["808"].m)/12),len); return; }
+  if(kind==="808" && glide && bassCur && bassCur.end>t-0.005){
+    const o=bassCur.o, g=bassCur.g.gain;
+    o.frequency.setValueAtTime(bassCur.f,t); o.frequency.exponentialRampToValueAtTime(f,t+0.09);
+    g.cancelScheduledValues(t); g.setValueAtTime(bassCur.lv*0.8,t); g.setTargetAtTime(0,t+len,0.05);
+    o.stop(t+len+0.6); bassCur.f=f; bassCur.end=t+len; return;
+  }
+  const o=ctx.createOscillator(), g=ctx.createGain(), lp=ctx.createBiquadFilter(); lp.type="lowpass";
+  let lv=0.3, src=o;
+  if(kind==="808"||kind==="log"){
+    o.type="sine"; const sh=ctx.createWaveShaper(); sh.curve=shaperCurve; o.connect(sh); src=sh;
+    lp.frequency.value=kind==="log"?2200:900; lv=kind==="log"?0.42:0.5;
+    if(kind==="log"){ o.frequency.setValueAtTime(f*1.9,t); o.frequency.exponentialRampToValueAtTime(f,t+0.035); }
+    else { o.frequency.setValueAtTime(f*1.25,t); o.frequency.exponentialRampToValueAtTime(f,t+0.04); }
+  } else if(kind==="synth"){ o.type="sawtooth"; o.frequency.value=f; lp.frequency.setValueAtTime(1400,t); lp.frequency.exponentialRampToValueAtTime(260,t+Math.min(0.4,len)); lp.Q.value=4; lv=0.26; }
+  else { o.type="triangle"; o.frequency.value=f; lp.frequency.value=700; lv=0.32; }
+  lv*=vel; src.connect(lp); lp.connect(g); g.connect(bassBus);
+  g.gain.setValueAtTime(0,t); g.gain.linearRampToValueAtTime(lv,t+0.006);
+  if(kind==="log") g.gain.setTargetAtTime(0,t+0.04,0.12);
+  else if(kind==="808") g.gain.setTargetAtTime(lv*0.55,t+0.05,0.5);
+  g.gain.setTargetAtTime(0,t+len,0.05);
+  o.start(t); o.stop(t+len+0.6);
+  bassCur={o,g,f,lv,end:t+len};
+}
+function chordStab(t,len,kind,vel=1){
+  const notes=voicing(S.chord);
+  if(kind==="guitar"){ const ns=notes.concat([notes[0]+12]); ns.forEach((m,k)=>playVoice(VOICES.nylon,m,0.75*vel,0.55,t+k*0.014,chordBus)); return; }
+  if(kind==="pluck"||kind==="rhodes"||kind==="steel"){ const v=VOICES[kind]; notes.forEach(m=>playVoice(v,m+(kind==="rhodes"?0:12),0.7*vel,kind==="steel"?0.45:0.6,t,chordBus)); return; }
+  notes.forEach(m=>{
+    const o=ctx.createOscillator(), o2=ctx.createOscillator(), f=ctx.createBiquadFilter(), g=ctx.createGain();
+    let a=0.07, att=0.01, rel=0.04, mm=m;
+    if(kind==="skank"){ o.type="square"; o2.type="square"; mm=m+12; f.type="bandpass"; f.frequency.value=1800; f.Q.value=0.8; a=0.09; len=Math.min(len,0.11); }
+    else if(kind==="pad"){ o.type="sawtooth"; o2.type="sawtooth"; f.type="lowpass"; f.frequency.value=1300+S.p.bright*800; a=0.045; att=0.12; rel=0.25; }
+    else { o.type="sawtooth"; o2.type="triangle"; f.type="lowpass"; f.frequency.value=1100+S.p.bright*1500; }
+    o.frequency.value=mtof(mm); o2.frequency.value=mtof(mm)*1.005;
+    o.connect(f); o2.connect(f); f.connect(g); g.connect(chordBus);
+    g.gain.setValueAtTime(0,t); g.gain.linearRampToValueAtTime(a*vel,t+att); g.gain.setTargetAtTime(0,t+len*0.8,rel);
+    o.start(t); o2.start(t); o.stop(t+len+rel*6); o2.stop(t+len+rel*6);
+  });
+}
+
+// ---------- Batterie ----------
+// Sons de batterie synthétisés ; un échantillon chargé (kick.wav, snare.wav…) remplace le son du même nom.
+const drumSmp={};
+function playSmp(s,t,bus,lv,rate=1,len){ const src=ctx.createBufferSource(), g=ctx.createGain(); src.buffer=s.buf; src.playbackRate.value=rate; g.gain.value=lv; src.connect(g); g.connect(bus); src.start(t); if(len){ g.gain.setTargetAtTime(0,t+len,0.05); src.stop(t+len+0.4); } }
+const DRUM_SMP_KEY={k:"kick",s:"snare",c:"clap",r:"rim",h:"hat",o:"openhat",p:"shaker",g:"conga",G:"conga",w:"cowbell",l:"clave",t:"tom",T:"tom",x:"crash",y:"ride",j:"tambourine"};
+function osc(t,type,f0,f1,fall,len,lv,bus,shape){
+  const o=ctx.createOscillator(), g=ctx.createGain(); o.type=type; o.frequency.setValueAtTime(f0,t); if(f1) o.frequency.exponentialRampToValueAtTime(f1,t+fall);
+  let src=o; if(shape){ const sh=ctx.createWaveShaper(); sh.curve=shaperCurve; o.connect(sh); src=sh; }
+  src.connect(g); g.connect(bus); g.gain.setValueAtTime(lv,t); g.gain.exponentialRampToValueAtTime(0.0001,t+len); o.start(t); o.stop(t+len+0.02);
+}
+function noise(t,type,freq,q,len,lv,bus,att=0){
+  const src=ctx.createBufferSource(); src.buffer=noiseBuf; const f=ctx.createBiquadFilter(), g=ctx.createGain();
+  f.type=type; f.frequency.value=freq; f.Q.value=q; src.connect(f); f.connect(g); g.connect(bus);
+  if(att){ g.gain.setValueAtTime(0,t); g.gain.linearRampToValueAtTime(lv,t+att); } else g.gain.setValueAtTime(lv,t);
+  g.gain.exponentialRampToValueAtTime(0.0001,t+att+len); src.start(t,Math.random()*0.5); src.stop(t+att+len+0.02);
+}
+function metal(t,len,lv,hp){ // charleston métallique façon TR-808 : 6 oscillateurs carrés
+  const g=ctx.createGain(), bp=ctx.createBiquadFilter(), h=ctx.createBiquadFilter();
+  bp.type="bandpass"; bp.frequency.value=10000; h.type="highpass"; h.frequency.value=hp; bp.connect(h); h.connect(g); g.connect(drumBus);
+  g.gain.setValueAtTime(lv,t); g.gain.exponentialRampToValueAtTime(0.0001,t+len);
+  [2,3,4.16,5.43,6.79,8.21].forEach(r=>{ const o=ctx.createOscillator(); o.type="square"; o.frequency.value=40*r*2.5; o.connect(bp); o.start(t); o.stop(t+len+0.02); });
+}
+function drum(kind,t,vel=1,kit="acou"){
+  const smp=drumSmp[DRUM_SMP_KEY[kind]]; const B=drumBus;
+  if(smp){ playSmp(smp,t,B,vel*(kind==="G"||kind==="T"?0.9:1),kind==="G"||kind==="T"?0.75:1); return; }
+  switch(kind){
+    case "k":
+      if(kit==="808"){ osc(t,"sine",160,48,0.06,0.45,0.95*vel,B,true); noise(t,"highpass",3000,0.7,0.008,0.25*vel,B); }
+      else { osc(t,"sine",150,50,0.09,0.3,0.9*vel,B); noise(t,"lowpass",2500,0.7,0.015,0.3*vel,B); }
+      break;
+    case "s":
+      if(kit==="808"){ osc(t,"triangle",240,180,0.05,0.12,0.3*vel,B); noise(t,"highpass",1800,0.7,0.18,0.4*vel,B); }
+      else { osc(t,"triangle",200,170,0.05,0.1,0.28*vel,B); noise(t,"bandpass",3000,0.6,0.2,0.5*vel,B); }
+      break;
+    case "c": [0,0.011,0.022].forEach(d=>noise(t+d,"bandpass",1200,1.2,0.012,0.5*vel,B)); noise(t+0.03,"bandpass",1200,1.2,0.16,0.42*vel,B); break;
+    case "r": osc(t,"triangle",1700,null,0,0.03,0.22*vel,B); noise(t,"bandpass",2500,3,0.03,0.3*vel,B); break;
+    case "h": if(kit==="acou") noise(t,"highpass",7500,0.7,0.045,0.22*vel,B); else metal(t,0.05,0.16*vel,7000); break;
+    case "o": if(kit==="acou") noise(t,"highpass",6500,0.7,0.28,0.17*vel,B); else metal(t,0.3,0.13*vel,6500); break;
+    case "p": noise(t,"highpass",6000,0.8,0.05,0.16*vel,B,0.012); break;
+    case "g": osc(t,"sine",360,320,0.03,0.2,0.4*vel,B); noise(t,"bandpass",2000,2,0.01,0.12*vel,B); break;
+    case "G": osc(t,"sine",230,200,0.04,0.28,0.45*vel,B); noise(t,"bandpass",1500,2,0.01,0.12*vel,B); break;
+    case "w": { const g=ctx.createGain(), bp=ctx.createBiquadFilter(); bp.type="bandpass"; bp.frequency.value=2600; bp.Q.value=1.5; bp.connect(g); g.connect(B);
+      g.gain.setValueAtTime(0.22*vel,t); g.gain.exponentialRampToValueAtTime(0.0001,t+0.25);
+      [540,800].forEach(f=>{ const o=ctx.createOscillator(); o.type="square"; o.frequency.value=f; o.connect(bp); o.start(t); o.stop(t+0.27); }); break; }
+    case "l": osc(t,"sine",2500,null,0,0.05,0.3*vel,B); break;
+    case "x": metal(t,1.6,0.12*vel,4500); noise(t,"highpass",5000,0.5,1.4,0.12*vel,B); break;
+    case "y": metal(t,0.9,0.09*vel,3500); noise(t,"bandpass",7000,1.5,0.6,0.06*vel,B); osc(t,"sine",5100,null,0,0.5,0.03*vel,B); break;
+    case "j": [0,0.012,0.03].forEach((d,k)=>noise(t+d,"bandpass",9000,2,0.08+k*0.04,(0.2-k*0.05)*vel,B)); break;
+    case "t": osc(t,"sine",190,130,0.08,0.3,0.5*vel,B); break;
+    case "T": osc(t,"sine",120,80,0.1,0.4,0.55*vel,B); break;
+  }
+}
+
+// ---------- Boîte à rythmes ----------
+// Chaque rythme : une grille (un caractère par pas). div = pas par temps (4 = doubles croches, 3 = triolets, 2 = croches).
+// Batterie : X fort · x normal · o léger · 2 / 3 / 4 = roulement de 2, 3 ou 4 coups dans le pas · . silence
+//   k grosse caisse · s caisse claire · c clap · r rimshot · h charleston · o charleston ouvert · p shaker
+//   g / G conga aiguë / grave · w cloche · l claves · t / T tom aigu / grave
+// Basse : R fondamentale · T tierce · F quinte · S septième · O octave · - tenir · . silence
+// Accords : x accord court · L accord long (tenu sur les -) · . silence
+const RHYTHMS = {
+  "Pop":        {grp:"Classiques", bpm:100, div:4, kit:"acou", bass:"acou", chord:"keys",
+    d:{k:"x.....x.x.......", s:"....x.......x...", h:"x.x.x.x.x.x.x.x."}, b:"R.....R.F.....R.", c:"..x.x.....x.x..."},
+  "Valse":      {grp:"Classiques", bpm:96, div:2, kit:"acou", bass:"acou", chord:"keys",
+    d:{k:"x.....", h:"..o.o."}, b:"R.....", c:"..x.x."},
+  "Bossa":      {grp:"Classiques", bpm:110, div:4, kit:"acou", bass:"acou", chord:"guitar",
+    d:{k:"x..x....x..x....", r:"x..x..x...x..x..", h:"o.o.o.o.o.o.o.o."}, b:"R..F....R..F....", c:"x..x..x...x..x.."},
+  "Disco":      {grp:"Classiques", bpm:118, div:4, kit:"acou", bass:"synth", chord:"keys",
+    d:{k:"x...x...x...x...", s:"....x.......x...", h:"x...x...x...x...", o:"..x...x...x...x."}, b:"R.O.R.O.R.O.R.O.", c:"..x...x...x...x."},
+  "Ballade":    {grp:"Classiques", bpm:70, div:3, kit:"acou", bass:"acou", chord:"pad",
+    d:{k:"x.....x.x...", s:"...x.....x..", h:"xooxooxooxoo"}, b:"R-----F-----", c:"L-----L-----"},
+  "Swing":      {grp:"Classiques", bpm:120, div:3, kit:"acou", bass:"acou", chord:"keys",
+    d:{k:"o.....o.....", s:"...o.....o..", h:"x..x.xx..x.x"}, b:"R..T..F..O..", c:"...x.....x.."},
+  "Afrobeats":  {grp:"Afro & Caraïbes", bpm:104, div:4, swing:.1, kit:"808", bass:"808", chord:"pluck",
+    d:{k:"x.....x...x.....", r:"...x..x....x..x.", c:"....x.......x...", p:"xoxoxoxoxoxoxoxo", g:"......o..o....o.", G:"..o.........o..."}, b:"R.....F...R...O.", c:"..x...x...x..x.."},
+  "Amapiano":   {grp:"Afro & Caraïbes", bpm:112, div:4, swing:.14, kit:"808", bass:"log", chord:"rhodes",
+    d:{k:"o...o...o...o...", p:"oxooxoxooxooxoxo", c:"....x.......x...", r:"..o..o....o..o..", o:"..x...x...x...x."}, b:"......R..R..F.R.", c:"x.......x.....x."},
+  "Coupé-décalé":{grp:"Afro & Caraïbes", bpm:126, div:4, kit:"808", bass:"synth", chord:"pluck",
+    d:{k:"x...x...x...x...", s:"....x.......x...", h:"xoxoxoxoxoxoxoxo", g:"x.ox.ox.x.ox.ox.", t:"..............x."}, b:"R..R..R.R..R..O.", c:"..x..x....x..x.."},
+  "Dancehall":  {grp:"Afro & Caraïbes", bpm:96, div:4, kit:"808", bass:"808", chord:"skank",
+    d:{k:"x...x...x...x...", s:"...x..x....x..x.", h:"x.x.x.x.x.x.x.x."}, b:"R..R..R.R..R..O.", c:"..x...x...x...x."},
+  "Reggae":     {grp:"Afro & Caraïbes", bpm:76, div:3, kit:"acou", bass:"acou", chord:"skank",
+    d:{k:"......x.....", r:"......x.....", h:"x.ox.ox.ox.o"}, b:"R-....F..O..", c:"...x.....x.."},
+  "Zouk":       {grp:"Afro & Caraïbes", bpm:124, div:4, kit:"808", bass:"synth", chord:"guitar",
+    d:{k:"x..x....x..x....", r:"..x..x....x..x..", h:"xoxoxoxoxoxoxoxo", c:"....x.......x...", l:"x.o..x.o.x.o..x."}, b:"R..R....F..F....", c:"..x..x...x..x..."},
+  "Kompa":      {grp:"Afro & Caraïbes", bpm:120, div:4, kit:"acou", bass:"acou", chord:"guitar",
+    d:{k:"x.......x.......", s:"....x..o....x...", h:"..x...x...x...x.", w:"x.xx.xx.x.xx.xx.", G:"...o.......o...."}, b:"R.....R.F...F...", c:"..x...x...x...x."},
+  "Kizomba":    {grp:"Afro & Caraïbes", bpm:88, div:4, kit:"808", bass:"808", glide:true, chord:"pad",
+    d:{k:"x.....x.x.......", r:"...x..x....x..x.", h:"x.x.x.x.x.x.x.x.", c:"............x..."}, b:"R-----F-R-----O-", c:"L-------L-------"},
+  "Soca":       {grp:"Afro & Caraïbes", bpm:126, div:4, kit:"808", bass:"synth", chord:"steel",
+    d:{k:"x...x...x...x...", c:"....x.......x...", s:"..o..o....o..o..", o:"..x...x...x...x.", w:"x.x.x.x.x.x.x.x."}, b:"R.O.R.O.F.O.F.O.", c:"..x...x...x...x."},
+  "Bouyon":     {grp:"Afro & Caraïbes", bpm:154, div:4, kit:"808", bass:"synth", chord:"pluck",
+    d:{k:"x...x...x...x...", s:"...x..x....x..x.", c:"....x.......x...", t:"..o..o....o..o..", w:"x.x.x.x.x.x.x.x.", h:"xoxoxoxoxoxoxoxo"}, b:"R..R..R.R..R..O.", c:"x..x..x...x..x.."},
+  "Shatta":     {grp:"Afro & Caraïbes", bpm:100, div:4, kit:"808", bass:"808", glide:true, chord:"pad",
+    d:{k:"x.....x...x.....", r:"...x..x....x..x.", c:"....x.......x...", h:"x.x.x.x.x3x.x.x2"}, b:"R-----R-..R---O-", c:"L-------........"},
+  "Boom bap":   {grp:"Urbains", bpm:90, div:4, swing:.22, kit:"acou", bass:"synth", chord:"rhodes",
+    d:{k:"x.......x.x.....", s:"....X.......X...", h:"x.x.x.x.x.x.x.x."}, b:"R.......R.F.....", c:"x.......x.....x."},
+  "Trap":       {grp:"Urbains", bpm:140, div:4, kit:"808", bass:"808", glide:true, chord:"pad",
+    d:{k:"x......x..x.....", c:"........X.......", h:"x.x.x.x3x.x.x.4."}, b:"R-------..R---O-", c:"L---------------"},
+  "Drill":      {grp:"Urbains", bpm:142, div:4, kit:"808", bass:"808", glide:true, chord:"pad",
+    d:{k:"x.......x..x....", s:"........X..x....", h:"x..x..x.x..x.3x."}, b:"R-----O-..F---R-", c:"L-------L-------"},
+  // Mesures : m = chiffrage, count = comment la compter, bar = nombre de pas dans une mesure
+  "2/4 marche":   {grp:"Mesures", m:"2/4", count:"1-2", bpm:110, div:4, kit:"acou", bass:"acou", chord:"keys",
+    d:{k:"x.......", s:"....x.2.", h:"x.x.x.x."}, b:"R...F...", c:"..x...x."},
+  "6/8 balancé":  {grp:"Mesures", m:"6/8", count:"1-2-3, 1-2-3", bpm:60, div:3, kit:"acou", bass:"acou", chord:"guitar",
+    d:{k:"x.....", s:"...x..", h:"xooxoo"}, b:"R..F..", c:".xx.xx"},
+  "12/8 shuffle": {grp:"Mesures", m:"12/8", count:"1-2-3 ×4", bpm:72, div:3, kit:"acou", bass:"acou", chord:"rhodes",
+    d:{k:"x.....x.....", s:"...x.....x..", h:"x.xx.xx.xx.x"}, b:"R..T..F..O..", c:"x.xx.xx.xx.x"},
+  "5/4 dansant":  {grp:"Mesures", m:"5/4", count:"1-2-3, 1-2", bar:20, bpm:96, div:4, kit:"acou", bass:"synth", chord:"pluck",
+    d:{k:"x.....x.....x.x.....", s:"........x.......x...", h:"xoxoxoxoxoxoxoxoxoxo", r:"...x.....x.....x...."}, b:"R.....R.....F...O...", c:"x.....x.....x...x..."},
+  "5/4 hypnotique":{grp:"Mesures", m:"5/4", count:"1-2-3-4-5, régulier", bar:20, bpm:110, div:4, kit:"808", bass:"synth", chord:"keys",
+    d:{k:"X...x...x...x...x...", s:"............x.......", h:"x.x.x.x.x.x.x.x.x.x.", p:"oxoooxoooxoooxoooxoo"}, b:"R-------F-------O---", c:"x...x...x...x...x..."},
+  "7/4 (4+3)":    {grp:"Mesures", m:"7/4", count:"1-2-3-4, 1-2-3", bar:28, bpm:104, div:4, kit:"acou", bass:"synth", chord:"keys",
+    d:{k:"x.....x.x.......x.....x.....", s:"....x.......x.......x.......", h:"x.x.x.x.x.x.x.x.x.x.x.x.x.x."}, b:"R.......R.......F.......O...", c:"x.......x.......x.......x..."},
+  "7/8 nerveux":  {grp:"Mesures", m:"7/8", count:"1-2, 1-2, 1-2-3", bar:14, bpm:120, div:4, kit:"acou", bass:"synth", chord:"keys",
+    d:{k:"x.......x.....", s:"....x.......x.", h:"x.x.x.x.x.x.x."}, b:"R...R...F.....", c:"x...x...x....."},
+  "9/8 balkan":   {grp:"Mesures", m:"9/8", count:"1-2, 1-2, 1-2, 1-2-3", bar:18, bpm:116, div:4, kit:"perc", bass:"synth", chord:"pluck",
+    d:{k:"x...x...x...x.....", r:"..x...x...x...x.x.", w:"x...x...x...x.....", G:"............o.o.o."}, b:"R...R...F...O.....", c:"x...x...x...x....."},
+  "10/4 flottant":{grp:"Mesures", m:"10/4", count:"1-2-3, 1-2-3, 1-2, 1-2", bar:20, bpm:84, div:2, kit:"acou", bass:"acou", chord:"rhodes",
+    d:{k:"x.....x.....x...x...", s:"...o.....o....o...o.", h:"xoxoxoxoxoxoxoxoxoxo"}, b:"R-----F-----R---O---", c:"x.....x.....x...x..."},
+  "16/8 pyramide":{grp:"Mesures", m:"16/8", count:"1-2-3, 1-2-3, 1-2-3-4, 1-2-3, 1-2-3", bar:32, bpm:76, div:4, kit:"acou", bass:"acou", chord:"pad",
+    d:{k:"o...................o...........", r:"......o.....o...........o.......", h:"o.o.o.o.o.o.o.o.o.o.o.o.o.o.o.o."}, b:"R-----------........F-----------", c:"L-----L-----L-------L-----L-----"},
+};
+const RHY_KEYS=Object.keys(RHYTHMS);
+// ---------- Variantes de chaque rythme (comme les types d'arpèges) ----------
+// Calculées à partir du rythme de base, donc valables pour les 20 rythmes :
+//   léger : l'essentiel (grosse caisse, caisse claire, charleston en croches) · normal : le rythme tel quel
+//   plein : notes fantômes, charleston et shaker en doubles croches · énergique : plein + grosse caisse sur chaque temps + charleston ouvert
+//   demi-tempo : grosse caisse, caisse claire, basse et accords deux fois plus lents (le charleston garde sa vitesse), sur 2 mesures
+const VARIANTS={leger:"Léger",normal:"Normal",plein:"Plein",energique:"Énergique",demi:"Demi-tempo"};
+S.variant="normal"; S.fill=false;
+const varCache=new Map();
+function setCh(str,i,c){ return str.slice(0,i)+c+str.slice(i+1); }
+function makeVariant(r,v){
+  const n=rlen(r), div=r.div, o={...r, d:{...r.d}};
+  const empty=".".repeat(n);
+  if(v==="leger"){
+    const keep={k:1,s:1,c:1,r:1,h:1};
+    for(const k in o.d){ if(!keep[k]) delete o.d[k]; }
+    if(o.d.h){ const step=div===3?3:2; o.d.h=[...o.d.h].map((c,i)=>c!=="."&&i%step===0?"x":".").join(""); }
+    o.b=[...r.b].map((c,i)=>(c==="-"||i%div===0)?c:".").join("");
+    if(o.b.replace(/[.\-]/g,"")==="") o.b=setCh(empty,0,"R");
+  }
+  if(v==="plein"||v==="energique"){
+    const fillG=(str,ch,cond)=>[...(str||empty)].map((c,i)=>c==="."&&cond(i)?ch:c).join("");
+    o.d.h=fillG(o.d.h,"o",()=>true);
+    o.d.p=fillG(o.d.p,"o",i=>i%2===1);
+    const sn=o.d.s?"s":"c"; o.d[sn]=fillG(o.d[sn],"o",i=>(i===n-1||i===Math.floor(n/2)-1) && div!==3);
+    if(v==="energique"){ o.d.k=fillG(o.d.k,"x",i=>i%div===0); o.d.o=fillG(o.d.o,"o",i=>div===4&&i%4===2); o.d.h=[...o.d.h].map((c,i)=>o.d.o[i]!=="."?".":c).join(""); }
+  }
+  if(v==="demi"){
+    const slow=str=>[...str].map(c=>c==="."?"..":(c==="-"?"--":(/[RTFSOLx]/.test(c)&&c!=="x"?c+"-":c+"."))).join("");
+    const slowChord=str=>[...str].map(c=>c==="."?"..":c==="-"?"--":c==="L"?"L-":"x.").join("");
+    const keepSpeed={h:1,p:1,o:1};
+    for(const k in o.d) o.d[k]= keepSpeed[k] ? o.d[k]+o.d[k] : slow(o.d[k]);
+    o.b=slow(r.b); o.c=slowChord(r.c);
+  }
+  return o;
+}
+function CUR(){ const key=S.rhythm+"|"+S.variant; let o=varCache.get(key); if(!o){ o=S.variant==="normal"?RHYTHMS[S.rhythm]:makeVariant(RHYTHMS[S.rhythm],S.variant); varCache.set(key,o); } return o; }
+let bar=0;
+function meterOf(r){ return r.m||(r.div===3?"12/8":(r.div===2&&rlen(r)===6)?"3/4":"4/4"); }
+function meterUi(){ const ms=$("meterSel"); if(ms) ms.value=meterOf(RHYTHMS[S.rhythm]); const r=RHYTHMS[S.rhythm], el=$("meterInfo"); if(el) el.textContent=(r.m||(r.div===3?"12/8":r.div===2&&rlen(r)===6?"3/4":"4/4"))+" · "+(r.count||(r.div===2&&rlen(r)===6?"1-2-3":"1-2-3-4")); }
+function barLen(r){ if(r.bar) return Math.min(rlen(r), r.bar); const n=rlen(r); return n>r.div*4 ? r.div*4 : n; } // pas par mesure
+const VEL={X:1,x:0.8,o:0.45};
+let step=0, nextT=0, timer=null;
+function rlen(r){ return r.b.length; }
+function stepDur(){ return 60/tempo()/RHYTHMS[S.rhythm].div; }
+// Fill de batterie à la fin de chaque 4e mesure : roulement de caisse claire, toms, puis crash sur le temps 1.
+function fillAt(i,t,r,n,d){
+  const last=n-r.div, k=i-last; if(k<0) return false;
+  const sn=r.d.s?"s":"c";
+  if(r.div===4){ if(k===0||k===1) drum(sn,t,0.6+k*0.1,r.kit); if(k===2) drum("t",t,0.8,r.kit); if(k===3){ drum("T",t,0.85,r.kit); drum("T",t+d/2,0.7,r.kit); } }
+  else { drum(k===r.div-1?"T":"t",t,0.8,r.kit); }
+  drum("k",t,k===0?0.8:0,r.kit);
+  return true;
+}
+function bassMidi(ch){ const root=36+S.chord.root, iv=TYPES[S.chord.type].iv; return {R:root,T:root+(iv[1]%12),F:root+7,S:root+(iv[3]!=null?iv[3]%12:10),O:root+12}[ch]; }
+function runLen(str,i){ let n=1; while(str[(i+n)%str.length]==="-" && n<str.length) n++; return n; }
+// ---------- Mon beat : batterie créée aux pads ----------
+// Un beat par rythme, de la même longueur que lui. Les coups des pads sont calés sur la double croche la plus proche.
+let BEATS={}; try{ BEATS=JSON.parse(localStorage.getItem("ruthichord-beats"))||{}; }catch(e){}
+S.drumSrc="rythme"; // "rythme" · "beat" (mon beat seul) · "both" (les deux)
+const BEAT={rec:false, skip:new Set()};
+function beatOf(name){ const r=RHYTHMS[name], n=rlen(r); if(!BEATS[name]) BEATS[name]={}; const b=BEATS[name]; for(const k in b) if(b[k].length!==n) b[k]=b[k].padEnd(n,".").slice(0,n); return b; }
+function saveBeats(){ try{ localStorage.setItem("ruthichord-beats",JSON.stringify(BEATS)); }catch(e){} }
+function beatHit(kind, vel){
+  if(!BEAT.rec || !S.rhythmOn) return;
+  const r=RHYTHMS[S.rhythm], n=rlen(r), d=stepDur();
+  const pos=step-(nextT-ctx.currentTime)/d, idx=((Math.round(pos)%n)+n)%n;
+  const b=beatOf(S.rhythm); const row=(b[kind]||".".repeat(n)).split("");
+  row[idx]= vel>0.8?"X":vel>0.5?"x":"o"; b[kind]=row.join(""); saveBeats();
+  if(Math.round(pos)>=step) BEAT.skip.add(kind+":"+idx); // déjà joué au doigt : pas de doublon ce tour-ci
+  beatUi();
+}
+function beatClear(){ delete BEATS[S.rhythm]; saveBeats(); beatUi(); toast("Beat effacé ("+S.rhythm+")"); }
+function beatUi(){ const b=BEATS[S.rhythm], n=b?Object.values(b).reduce((a,x)=>a+x.replace(/\./g,"").length,0):0; const el=$("beatInfo"); if(el) el.textContent=n?`${n} coup${n>1?"s":""} sur « ${S.rhythm} »`:"beat vide"; const rb=$("beatRec"); if(rb){ rb.classList.toggle("on",BEAT.rec); rb.textContent=BEAT.rec?"■ Arrêter l'enregistrement":"● Enregistrer au pad"; } }
+function playDrumRow(tracks,i,t,r,d,isBeat){
+  for(const k in tracks){ const c=tracks[k][i]; if(!c||c===".") continue;
+    if(isBeat && BEAT.skip.delete(k+":"+i)) continue;
+    if(c>="2"&&c<="4"){ const n=+c; for(let j=0;j<n;j++) drum(k,t+j*d/n,0.45+0.2*j/n,r.kit); }
+    else drum(k,t,VEL[c]||0.8,r.kit); }
+}
+function playStep(i,t){
+  const r=CUR(), d=stepDur(), n=rlen(r);
+  const bl=barLen(r), ib=i%bl;
+  const filling = S.fill && bar%4===3 && ib>=bl-r.div;
+  if(S.fill && bar%4===0 && ib===0 && bar>0) drum("x",t,0.8,r.kit);
+  if(filling){ fillAt(ib,t,r,bl,d); const keep={h:1,p:1}; const part={}; for(const k in r.d) if(keep[k]) part[k]=r.d[k]; playDrumRow(part,i,t,r,d,false); }
+  else if(S.drumSrc!=="beat") playDrumRow(r.d,i,t,r,d,false);
+  if(S.drumSrc!=="rythme" || BEAT.rec) playDrumRow(beatOf(S.rhythm),i,t,r,d,true);
+  const sounding = S.held!=null || latchOn();
+  if(!sounding) return;
+  const cc=S.autoChords?r.c[i]:"."; if(cc==="x") chordStab(t,d*1.6,r.chord); else if(cc==="L") chordStab(t,d*runLen(r.c,i),r.chord);
+  const bc=S.autoBass?r.b[i]:"."; if(bc && bc!=="." && bc!=="-") bassNote(t,d*runLen(r.b,i)*0.95,bassMidi(bc),r.bass,!!r.glide);
+}
+function scheduler(){
+  while(nextT < ctx.currentTime+0.12){
+    const r=CUR(), sw=(r.swing||0)*stepDur();
+    playStep(step, nextT + (step%2===1 ? sw : 0));
+    nextT+=stepDur(); step=(step+1)%rlen(r); if(step%barLen(r)===0) bar++;
+  }
+}
+function setRhythm(on){
+  S.rhythmOn=on; $("rhythmBtn").classList.toggle("on",on); $("rhythmBtn").textContent=on?"■ Rythme":"▶ Rythme";
+  clearInterval(timer);
+  if(on){ if(S.held!=null||latchOn()) startPad(); step=0; bar=0; nextT=ctx.currentTime+0.05; ARP.nextT=nextT; timer=setInterval(scheduler,25); warmVoice("nylon"); }
+  else if(S.held!=null||latchOn()) startPad();
+}
+function refreshPad(){ if(S.held==='boucle') return; if(S.held!=null||latchOn()) startPad(); }
+function pickRhythm(name, autoTempo=true){
+  if(!RHYTHMS[name]) return; S.rhythm=name; $("rhythm").value=name; step=0; bar=0; meterUi(); BEAT.skip.clear(); if(typeof beatUi==="function") beatUi();
+  if(autoTempo){ S.p.tempo=Math.max(0,Math.min(1,(RHYTHMS[name].bpm-60)/100)); const k=$("k_tempo"); if(k) k.value=S.p.tempo; onParam("tempo"); }
+}
+
+// ---------- Arpégiateur ----------
+// Joue les notes de l'accord tenu une par une, calées sur le tempo, avec le son choisi.
+const ARP={on:false, mode:"up", rate:4, oct:2, i:0, nextT:0, lastT:-1, anchor:0, timer:null};
+// L'arpège suit toujours le tempo : sa vitesse est un multiple du temps (noires, croches, triolets…), et ses notes tombent sur la grille du rythme.
+const ARP_RATES=[0.5,1,2,3,4,6,8];
+function arpNotes(){ const all=stringNotes(), per=chordPcs(S.chord).length; return all.slice(0,Math.min(all.length,per*ARP.oct+1)); }
+// Types d'arpèges classiques. Renvoie la ou les cordes à jouer à ce pas (n = nombre de notes, per = notes par octave).
+function arpIndex(n){
+  const i=ARP.i, per=chordPcs(S.chord).length;
+  switch(ARP.mode){
+    case "down": return [n-1-(i%n)];
+    case "updown": { const p=Math.max(1,2*n-2), k=i%p; return [k<n?k:p-k]; }
+    case "updown2": { const p=2*n, k=i%p; return [k<n?k:p-1-k]; }
+    case "alberti": { const seq=[0,2,1,2], oct=Math.floor(i/4)%Math.max(1,Math.floor((n-1)/per)); return [Math.min(n-1,seq[i%4]+oct*per)]; }
+    case "converge": { const k=i%n, h=Math.floor(k/2); return [k%2?n-1-h:h]; }
+    case "diverge": { const k=i%n, m=Math.floor((n-1)/2), h=Math.ceil(k/2); return [Math.max(0,Math.min(n-1,k%2?m+h:m-h))]; }
+    case "marches": { const g=Math.floor(i/3)%Math.max(1,n-2); return [Math.min(n-1,g+i%3)]; }
+    case "octaves": { const k=Math.floor(i/2)%Math.max(1,n-per), up=i%2; return [Math.min(n-1,k+up*per)]; }
+    case "plaque": return [...Array(Math.min(n,per+1)).keys()];
+    case "random": return [Math.floor(Math.random()*n)];
+    case "pouce": { const seq=[0,2,1,3,0,2,1,3].map(x=>Math.min(n-1,x)); return [i%8===7?n-1:i%8===5?Math.max(0,n-2):seq[i%8]]; }
+    default: return [i%n];
+  }
+}
+function arpTick(){
+  if(!ctx) return;
+  const now=ctx.currentTime, d=60/tempo()/ARP.rate;
+  // repère de la grille : début de la mesure du rythme s'il tourne, sinon le moment où l'arpège a démarré
+  const anchor = S.rhythmOn ? nextT - step*stepDur() : ARP.anchor;
+  let k=Math.ceil((Math.max(now+0.005, ARP.lastT+d*0.5)-anchor)/d);
+  while(anchor+k*d < now+0.1){
+    let t=anchor+k*d;
+    const r=RHYTHMS[S.rhythm];
+    if(S.rhythmOn && r.swing && ARP.rate===r.div && (((k%2)+2)%2)===1) t+=r.swing*d; // même swing que le rythme
+    // L'arpège enclenché continue sur le dernier accord joué, qu'il soit tenu ou non ; le pad « tout couper » l'arrête.
+    if(S.held!=null||latchOn()||(S.chordPlayed&&!S.silenced)){
+      const ns=arpNotes(), ks=arpIndex(ns.length), onBeat=Number.isInteger(ARP.rate)&&(((k%ARP.rate)+ARP.rate)%ARP.rate===0);
+      const vel=(onBeat?0.85:0.62)*(ks.length>1?0.7:1);
+      ks.forEach((x,j)=>playBoth(ns[x], vel, t+j*0.004));
+      setTimeout(()=>ks.forEach(flash), Math.max(0,(t-now)*1000));
+      ARP.i++;
+    } else ARP.i=0;
+    ARP.lastT=anchor+k*d; k++;
+  }
+}
+function setArp(on){
+  ARP.on=on; ARP.i=0; clearInterval(ARP.timer);
+  if(on && ctx){ ARP.lastT=-1; ARP.anchor=ctx.currentTime+0.03; ARP.timer=setInterval(arpTick,20); }
+  const b=$("arpBtn"); if(b){ b.classList.toggle("on",on); b.textContent="Arpège : "+(on?"oui":"non"); }
+}
+
+// ---------- Banque de sons (échantillons de l'utilisateur, gardés dans la tablette) ----------
+// Noms de fichiers : « piano_C4.wav », « piano_G4.wav »… = un son « piano » multi-échantillonné (note dans le nom, sinon Do 4).
+// Batterie : kick, snare, clap, rim, hat, openhat, shaker, conga, cowbell, clave, tom (ex. « kick_lourd.wav »).
+// « 808_C2.wav » = basse 808 (utilisée par les rythmes rap, trap, afro…).
+const DRUM_NAMES=[["openhat","openhat"],["oh","openhat"],["kick","kick"],["bd","kick"],["snare","snare"],["sd","snare"],["clap","clap"],["cp","clap"],
+  ["rim","rim"],["hat","hat"],["hh","hat"],["shaker","shaker"],["conga","conga"],["perc","conga"],["cowbell","cowbell"],["cb","cowbell"],["clave","clave"],["tom","tom"],["crash","crash"],["cymbal","crash"],["ride","ride"],["tamb","tambourine"],["808","808"]];
+function noteFromName(s){
+  const m=s.match(/(?:^|[_\-\s])([A-Ga-g])([#b♯♭s]?)(-?\d)$/); if(m){ const base={c:0,d:2,e:4,f:5,g:7,a:9,b:11}[m[1].toLowerCase()];
+    const acc=/[#♯s]/.test(m[2])?1:/[b♭]/.test(m[2])?-1:0; return 12*(+m[3]+1)+base+acc; }
+  const n=s.match(/(?:^|[_\-\s])(\d{2,3})$/); if(n) return +n[1];
+  return null;
+}
+function classify(file){
+  const base=file.replace(/\.[^.]+$/,""), low=base.toLowerCase();
+  for(const [p,k] of DRUM_NAMES) if(low.startsWith(p)) return {drum:k, m:noteFromName(base)??(k==="808"?36:60)};
+  const note=noteFromName(base); const name=note!=null ? base.replace(/[_\-\s]+[^_\-\s]+$/,"") : base;
+  return {inst:name.trim()||"perso", m:note??60};
+}
+let db=null;
+function idb(){ return db ? Promise.resolve(db) : new Promise((ok,ko)=>{ const r=indexedDB.open("ruthichord",1);
+  r.onupgradeneeded=()=>r.result.createObjectStore("samples"); r.onsuccess=()=>{ db=r.result; ok(db); }; r.onerror=()=>ko(r.error); }); }
+async function bankPut(name,data){ const d=await idb(); return new Promise((ok,ko)=>{ const tx=d.transaction("samples","readwrite"); tx.objectStore("samples").put(data,name); tx.oncomplete=ok; tx.onerror=()=>ko(tx.error); }); }
+async function bankAll(){ const d=await idb(); return new Promise((ok,ko)=>{ const out=[], tx=d.transaction("samples"), st=tx.objectStore("samples"), c=st.openCursor();
+  c.onsuccess=()=>{ const cur=c.result; if(cur){ out.push([cur.key,cur.value]); cur.continue(); } else ok(out); }; c.onerror=()=>ko(c.error); }); }
+async function bankClear(){ const d=await idb(); return new Promise(ok=>{ const tx=d.transaction("samples","readwrite"); tx.objectStore("samples").clear(); tx.oncomplete=ok; }); }
+async function bankLoad(){
+  if(!ctx) return;
+  let items=[]; try{ items=await bankAll(); }catch(e){ return; }
+  Object.keys(VOICES).filter(k=>k.startsWith("smp_")).forEach(k=>delete VOICES[k]);
+  Object.keys(drumSmp).forEach(k=>delete drumSmp[k]);
+  let nI=0, nD=0;
+  for(const [name,data] of items){
+    let buf; try{ buf=await ctx.decodeAudioData(data.slice(0)); }catch(e){ continue; }
+    const c=classify(name);
+    if(c.drum){ drumSmp[c.drum]={buf,m:c.m}; nD++; }
+    else { const k="smp_"+c.inst; if(!VOICES[k]) VOICES[k]={name:"★ "+c.inst, smp:[], dec:1.2, att:0.002, cut:16000}; VOICES[k].smp.push({m:c.m,buf}); nI++; }
+  }
+  VOICE_KEYS=Object.keys(VOICES); fillVoiceSelects(); fillPadSelects();
+  const nv=VOICE_KEYS.filter(k=>k.startsWith("smp_")).length;
+  $("bankInfo").textContent = items.length ? `banque : ${nv} son${nv>1?"s":""} perso (${nI} fichiers), ${nD} percussion${nD>1?"s":""}` : "aucune banque chargée";
+}
+async function bankAdd(files){
+  let n=0; for(const f of files){ try{ await bankPut(f.name, await f.arrayBuffer()); n++; }catch(e){} }
+  await bankLoad(); toast(n+" fichier"+(n>1?"s":"")+" ajouté"+(n>1?"s":""));
+}
+function fillMelSelect(){ const el=$("melVoice"); if(!el) return; el.innerHTML=""; (UI_LEVEL==="inter"?[]:[["plaque","comme la plaque"]]).concat(VOICE_KEYS.map(k=>[k,VOICES[k].name])).forEach(([k,n])=>{ const o=document.createElement("option"); o.value=k; o.textContent=n; el.appendChild(o); }); if(S.melVoice!=="plaque"&&!VOICES[S.melVoice]) S.melVoice="plaque"; if(UI_LEVEL==="inter"&&S.melVoice==="plaque") S.melVoice=S.voice||"omni"; el.value=S.melVoice; }
+function fillPadSelects(){ fillMelSelect();
+  ["padType","padType2"].forEach(id=>{ const el=$(id); if(!el) return; el.innerHTML=""; padTypes().forEach(([k,n])=>{ const o=document.createElement("option"); o.value=k; o.textContent=n; el.appendChild(o); }); });
+  if($("padType")){ $("padType").value=S.padType; $("padType2").value=S.padType2; }
+}
+function fillVoiceSelects(){
+  ["voice","subvoice"].forEach(id=>{ const el=$(id); el.innerHTML="";
+    VOICE_KEYS.forEach(k=>{ const o=document.createElement("option"); o.value=k; o.textContent=VOICES[k].name; el.appendChild(o); }); });
+  if(!VOICES[S.voice]) S.voice="omni"; if(!VOICES[S.sub]) S.sub="cordes";
+  $("voice").value=S.voice; $("subvoice").value=S.sub;
+}
+
+// ---------- Accords ----------
+// Plusieurs touches à la fois, comme sur l'Omnichord : on garde la liste des touches enfoncées.
+// Même note dans deux rangées (octaves) : majeur + mineur = diminué, majeur + 7e = maj7, mineur + 7e = m7, les trois = augmenté.
+// Mode Facile : même note dans deux octaves = version jazz. Lâcher une touche revient à l'accord encore tenu.
+const downKeys=new Map();
+// Accord tenu : réappuyer sur la touche qui a lancé l'accord l'arrête (S.silenced), jusqu'à la touche suivante.
+S.silenced=false; let latchKey=null, ignoreUp=null;
+function latchOn(){ return S.latch && !S.silenced; }
+function keyDown(n, instr){
+  ignoreUp=null; downKeys.delete(n); downKeys.set(n,{c:chordFromKey(n,instr),instr}); applyKeys(n); }
+function keyUp(n){
+  if(ignoreUp===n){ ignoreUp=null; return; }
+  if(!downKeys.has(n)) return releaseKey(n);
+  downKeys.delete(n);
+  if(downKeys.size){ applyKeys([...downKeys.keys()].pop()); } else { const h=S.held; S.held=n; releaseKey(n); if(S.held===n) S.held=h; }
+}
+function applyKeys(last){
+  const e=downKeys.get(last); let c={...e.c};
+  const omni=S.mode==="omni"||e.instr;
+  const same=[...downKeys.entries()].filter(([n,x])=> omni ? x.c.root===c.root : ((n%12)+12)%12===((last%12)+12)%12).map(([,x])=>x);
+  if(same.length>=2){
+    const ts=new Set(same.map(x=>x.c.type));
+    if(omni){ c.type = ts.has("maj")&&ts.has("min")&&ts.has("7")?"aug" : ts.has("maj")&&ts.has("min")?"dim" : ts.has("maj")&&ts.has("7")?"maj7" : ts.has("min")&&ts.has("7")?"m7" : c.type; }
+    else { const base=EASY[((last%12)+12)%12][1]; c.type=FAM_EASY[2][base]||"maj7"; }
+    c.fam=(c.fam||"")+" · 2 touches";
+  }
+  if(S.held!=null && S.chord.root===c.root && S.chord.type===c.type){ S.held=last; renderChord(); return; }
+  setChord(c,last);
+}
+function setChord(c, fromKey){
+  rec("chord",c);
+  S.chord=c; S.curV=REPLAY_V||computeVoicing(c); S.lastV=S.curV; S.held=fromKey; S.silenced=false; S.chordPlayed=true; if(fromKey!=="boucle") latchKey=fromKey;
+  startPad(); renderChord(); drawStrings();
+}
+function releaseKey(n){
+  if(S.held!==n) return; downKeys.delete(n); S.held=null; rec("release");
+  if(!S.latch) stopPad(); renderChord();
+}
+function stopAll(){ downKeys.clear(); S.held=null; stopPad(); renderChord(); }
+
+// ---------- Boucle (looper) ----------
+// On enregistre accords, relâchements et cordes, avec leur instant, puis on les rejoue en boucle.
+const L = {state:"idle", events:[], t0:0, len:0, timers:[], replaying:false, startedAt:0};
+const now = () => performance.now()/1000;
+// Chaque événement de la boucle garde le son du moment où il a été joué : changer ensuite de son, de nappe
+// ou de disposition d'accord ne modifie pas la boucle déjà enregistrée.
+function snap(){ return {voicingType:S.voicingType, padType:S.padType, padType2:S.padType2, padMix:S.p.padMix, voice:S.voice, sub:S.sub, mix:S.p.mix, padSound:S.padSound, melVoice:S.melVoice}; }
+function withSnap(sn, fn){
+  if(!sn) return fn();
+  const keep=snap(); S.voicingType=sn.voicingType; S.padType=sn.padType; S.padType2=sn.padType2; S.p.padMix=sn.padMix; S.voice=sn.voice; S.sub=sn.sub; S.p.mix=sn.mix; S.padSound=sn.padSound; S.melVoice=sn.melVoice||"plaque";
+  try{ fn(); } finally { S.voicingType=keep.voicingType; S.padType=keep.padType; S.padType2=keep.padType2; S.p.padMix=keep.padMix; S.voice=keep.voice; S.sub=keep.sub; S.p.mix=keep.mix; S.padSound=keep.padSound; S.melVoice=keep.melVoice; }
+}
+let REPLAY_V=null;
+function rec(type,a,b){
+  if(L.replaying) return;
+  if(L.state==="armed"){ L.state="rec"; L.t0=now(); L.events=[]; loopUi(); }
+  if(L.state==="rec") L.events.push({t:now()-L.t0,type,a,b,s:snap(),v:type==="chord"?computeVoicing(a):null});
+  if(L.state==="dub" && L.dub) L.dub.push({t:(now()-L.startedAt)%L.len,type,a,b,s:snap(),v:type==="chord"?computeVoicing(a):null});
+}
+function barDur(){ return stepDur()*rlen(CUR()); }
+function recToggle(){
+  if(!ctx) return;
+  if(L.state==="stopped") return loopStart();
+  if(L.state==="idle"){ L.state="armed"; return loopUi(); }
+  if(L.state==="armed"){ L.state="idle"; return loopUi(); }
+  if(L.state==="rec"){
+    let len=now()-L.t0;
+    if(S.rhythmOn){ const b=barDur(); len=Math.max(1,Math.round(len/b))*b; }
+    L.len=Math.max(0.5,len);
+    if(!L.events.length){ L.state="idle"; return loopUi(); }
+    if(S.held!=null){ L.events.push({t:L.len-0.01,type:"release"}); }
+    return loopStart();
+  }
+  if(L.state==="play"||L.state==="dub"){ if(L.state==="dub") dubCommit(); loopHalt(); L.state="stopped"; return loopUi(); }
+}
+function loopStart(){
+  loopHalt(); L.state="play"; if(!L.base.length && L.events.length && !L.layers.length) L.base=L.events.slice(); L.startedAt=now();
+  if(S.rhythmOn){ step=0; nextT=ctx.currentTime+0.02; }
+  L.events.forEach(e=>L.timers.push(setTimeout(()=>{
+    L.replaying=true;
+    withSnap(e.s, ()=>{
+      if(e.type==="chord"){ REPLAY_V=e.v; setChord(e.a,"boucle"); REPLAY_V=null; }
+      else if(e.type==="release") releaseKey("boucle");
+      else if(e.type==="stop"){ S.silenced=true; stopPad(); renderChord(); }
+      else if(e.type==="pluck") pluck(e.a,e.b);
+      else if(e.type==="note") melodyNote(e.a,e.b);
+    });
+    L.replaying=false;
+  }, e.t*1000)));
+  L.timers.push(setTimeout(()=>{ if(L.state==="play") loopStart(); else if(L.state==="dub"){ dubCommit(); L.dub=[]; loopStart(); L.state="dub"; loopUi(); } }, L.len*1000));
+  loopUi();
+}
+function loopHalt(){ L.timers.forEach(clearTimeout); L.timers=[]; if(S.held==="boucle") releaseKey("boucle"); }
+function loopClear(){ loopHalt(); L.state="idle"; L.events=[]; L.base=[]; L.layers=[]; L.dub=null; loopUi(); }
+// ---------- Pilotage de la boucle aux pads, façon pédale de boucle (looper) ----------
+// Pad « Boucle » : vide → prêt (l'enregistrement démarre à la 1re note) → enregistrement → lecture → superposition → lecture…
+// Pad « Stop » : arrête ou relance la lecture. Pad « Annuler » : retire la dernière couche superposée.
+// Pad « Effacer » : deux appuis rapprochés (sécurité).
+L.layers=[];   // couches superposées : chacune est une liste d'événements
+function loopAllEvents(){ return L.base.concat(...L.layers); }
+L.base=[];
+function dubStart(){ L.state="dub"; L.dub=[]; loopUi(); toast("Superposition : joue par-dessus"); }
+function dubCommit(){ if(L.dub && L.dub.length){ if(S.held!=null && S.held!=="boucle") L.dub.push({t:L.len-0.01,type:"release"}); L.layers.push(L.dub); } L.dub=null; L.events=loopAllEvents(); }
+function loopMain(){
+  if(!ctx) return;
+  if(L.state==="idle"||L.state==="armed"||L.state==="rec"){ const was=L.state; recToggle(); if(L.state==="play"&&was==="rec"){ L.base=L.events.slice(); L.layers=[]; } return; }
+  if(L.state==="stopped"){ return loopStart(); }
+  if(L.state==="play") return dubStart();
+  if(L.state==="dub"){ dubCommit(); L.state="play"; loopUi(); toast("Couche ajoutée ("+L.layers.length+")"); }
+}
+function loopStopPlay(){
+  if(!ctx) return;
+  if(L.state==="rec"){ recToggle(); if(L.state==="play"){ L.base=L.events.slice(); L.layers=[]; loopHalt(); L.state="stopped"; loopUi(); } return; }
+  if(L.state==="dub"){ dubCommit(); }
+  if(L.state==="play"||L.state==="dub"){ loopHalt(); L.state="stopped"; loopUi(); toast("Boucle arrêtée"); return; }
+  if(L.state==="stopped"){ loopStart(); toast("Boucle relancée"); return; }
+  toast("Pas encore de boucle : pad Boucle pour enregistrer");
+}
+function loopUndo(){
+  if(L.state==="dub"){ L.dub=null; L.state="play"; loopUi(); toast("Superposition annulée"); return; }
+  if(L.layers.length){ L.layers.pop(); L.events=loopAllEvents(); toast("Dernière couche retirée ("+L.layers.length+" restantes)"); loopUi(); return; }
+  toast("Rien à annuler");
+}
+let clearArm=0;
+function loopClearPad(){
+  const t=performance.now();
+  if(t-clearArm<1500){ clearArm=0; L.base=[]; L.layers=[]; L.dub=null; loopClear(); toast("Boucle effacée"); return; }
+  clearArm=t; toast("Appuie encore sur Effacer pour confirmer");
+}
+
+function loopUi(){
+  const b=$("recBtn"), st=$("loopState");
+  b.classList.toggle("on", L.state==="rec"||L.state==="armed");
+  b.textContent = L.state==="rec" ? "■ Fermer la boucle" : (L.state==="play"||L.state==="dub") ? "❚❚ Pause boucle" : L.state==="stopped" ? "▶ Reprendre" : "● Boucle";
+  st.textContent = {idle:"boucle vide", armed:"prête : joue un accord…", rec:"enregistrement…", play:`boucle de ${L.len.toFixed(1)} s en cours`+(L.layers.length?` · ${L.layers.length} couche(s) en plus`:""), dub:"superposition : joue par-dessus…", stopped:"boucle en pause"}[L.state];
+}
+
+// ---------- Export audio (WAV) ----------
+// On enregistre la sortie de l'appli, puis on la convertit en WAV, lisible partout (logiciel de musique, téléphone…).
+let mrec=null, mchunks=[], mstop=null;
+function audioRecStart(){
+  if(!recDest||typeof MediaRecorder==="undefined"){ toast("Enregistrement impossible dans ce navigateur"); return false; }
+  mchunks=[]; mrec=new MediaRecorder(recDest.stream);
+  mrec.ondataavailable=e=>{ if(e.data.size) mchunks.push(e.data); };
+  mrec.onstop=()=>saveRecording(mrec._name||"enregistrement");
+  mrec.start(); $("recAudio").classList.add("on"); $("recAudio").textContent="■ Arrêter l'enregistrement"; return true;
+}
+function audioRecStop(){ if(mrec && mrec.state!=="inactive") mrec.stop(); clearTimeout(mstop); $("recAudio").classList.remove("on"); $("recAudio").textContent="⏺ Enregistrer l'audio"; $("exportLoop").classList.remove("on"); }
+async function saveRecording(name){
+  const blob=new Blob(mchunks,{type:mrec.mimeType||"audio/webm"}); let out=blob, ext="webm";
+  try{ const buf=await ctx.decodeAudioData(await blob.arrayBuffer()); out=wavBlob(buf); ext="wav"; }catch(e){}
+  const d=new Date(), stamp=`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}-${String(d.getDate()).padStart(2,"0")}_${String(d.getHours()).padStart(2,"0")}h${String(d.getMinutes()).padStart(2,"0")}`;
+  const a=document.createElement("a"); a.href=URL.createObjectURL(out); a.download=`ruthichord-${name}-${stamp}.${ext}`; document.body.appendChild(a); a.click();
+  setTimeout(()=>{ URL.revokeObjectURL(a.href); a.remove(); },2000); toast("Fichier enregistré dans Téléchargements");
+}
+function wavBlob(buf){
+  const ch=Math.min(2,buf.numberOfChannels), n=buf.length, sr=buf.sampleRate, ab=new ArrayBuffer(44+n*ch*2), v=new DataView(ab);
+  const w=(o,t)=>{ for(let i=0;i<t.length;i++) v.setUint8(o+i,t.charCodeAt(i)); };
+  w(0,"RIFF"); v.setUint32(4,36+n*ch*2,true); w(8,"WAVEfmt "); v.setUint32(16,16,true); v.setUint16(20,1,true); v.setUint16(22,ch,true);
+  v.setUint32(24,sr,true); v.setUint32(28,sr*ch*2,true); v.setUint16(32,ch*2,true); v.setUint16(34,16,true); w(36,"data"); v.setUint32(40,n*ch*2,true);
+  const data=[...Array(ch)].map((_,c)=>buf.getChannelData(c)); let o=44;
+  for(let i=0;i<n;i++) for(let c=0;c<ch;c++){ v.setInt16(o,Math.max(-1,Math.min(1,data[c][i]))*32767,true); o+=2; }
+  return new Blob([ab],{type:"audio/wav"});
+}
+function exportLoop(){
+  if(!ctx) return;
+  if(!L.events.length || L.state==="idle" || L.state==="armed" || L.state==="rec"){ toast("Enregistre d'abord une boucle"); return; }
+  if(mrec && mrec.state==="recording"){ toast("Un enregistrement est déjà en cours"); return; }
+  if(!audioRecStart()) return; mrec._name="boucle"; $("recAudio").classList.remove("on"); $("recAudio").textContent="⏺ Enregistrer l'audio";
+  $("exportLoop").classList.add("on"); toast("Export de la boucle…");
+  loopStart(); // repart du début de la boucle
+  mstop=setTimeout(audioRecStop, (L.len+1.5)*1000); // un tour + la fin des notes
+}
+
+// ---------- Effets (8, en série sur la sortie) ----------
+// Chaque effet : un bouton marche/arrêt et un dosage. Potards du MPK en mode « effets » : potard 1 à 8 = effet 1 à 8.
+// Tourner un potard règle le dosage (au minimum = coupé) ; le bouton à l'écran coupe ou rallume sans perdre le réglage.
+const FX_LIST=[["phaser","Phaser"],["filter","Filtre balayé"],["drive","Saturation"],["pump","Pompe"],["vibrato","Vibrato"],["delay","Écho (delay)"],["reverb","Grande réverb"],["comp","Compresseur"]];
+const FX={}; FX_LIST.forEach(([k])=>FX[k]={on:false,amt:0.5});
+let fxIn=null, fxNodes={};
+function dryWet(input){ const out=ctx.createGain(), dry=ctx.createGain(), wet=ctx.createGain(); input.connect(dry); dry.connect(out); wet.connect(out); return {out,dry,wet}; }
+function lfo(freq, depth, target){ const o=ctx.createOscillator(), g=ctx.createGain(); o.frequency.value=freq; g.gain.value=depth; o.connect(g); g.connect(target); o.start(); return {o,g}; }
+function buildFx(){
+  fxIn=ctx.createGain(); let node=fxIn;
+  // Phaser : 6 filtres passe-tout balayés sur une large plage, avec réinjection (creux plus profonds, son plus « tournant »)
+  { const b=dryWet(node), inG=ctx.createGain(), fb=ctx.createGain(); fb.gain.value=0; node.connect(inG); let x=inG; const aps=[];
+    for(let i=0;i<6;i++){ const a=ctx.createBiquadFilter(); a.type="allpass"; a.frequency.value=900*(1+i*0.15); a.Q.value=0.6; x.connect(a); x=a; aps.push(a); }
+    x.connect(fb); fb.connect(inG); x.connect(b.wet); const l=aps.map((a,i)=>lfo(0.4,820*(1+i*0.15),a.frequency)); fxNodes.phaser={b,l,fb}; node=b.out; }
+  // Filtre balayé : passe-bas résonant qui s'ouvre et se ferme au rythme (une mesure), typique des sons électro
+  { const b=dryWet(node), f=ctx.createBiquadFilter(); f.type="lowpass"; f.frequency.value=8000; f.Q.value=1; node.connect(f); f.connect(b.wet);
+    const l=lfo(0.5,0,f.frequency); fxNodes.filter={b,f,l}; node=b.out; }
+  // Saturation : le son est poussé dans une courbe douce (tanh), plus chaud puis franchement distordu
+  { const b=dryWet(node), pre=ctx.createGain(), ws=ctx.createWaveShaper(), tone=ctx.createBiquadFilter(), post=ctx.createGain();
+    const c=new Float32Array(2048); for(let i=0;i<2048;i++){ const x=i/1023.5-1; c[i]=Math.tanh(x*3)/Math.tanh(3); } ws.curve=c; ws.oversample="4x";
+    tone.type="lowpass"; tone.frequency.value=6000; node.connect(pre); pre.connect(ws); ws.connect(tone); tone.connect(post); post.connect(b.wet); fxNodes.drive={b,pre,post,tone}; node=b.out; }
+  // Pompe : le son s'efface sur chaque temps puis remonte, comme un « sidechain » de musique électro, calé sur le tempo
+  { const g=ctx.createGain(), depth=ctx.createGain(); g.gain.value=1; depth.gain.value=0; node.connect(g); depth.connect(g.gain); fxNodes.pump={g,depth,osc:null,per:0,rh:null}; node=g; }
+  // Vibrato : la hauteur ondule (retard modulé, 100 % traité quand le dosage est au maximum)
+  { const b=dryWet(node), d=ctx.createDelay(0.05); d.delayTime.value=0.01; node.connect(d); d.connect(b.wet); const l=lfo(5.5,0,d.delayTime); fxNodes.vibrato={b,l}; node=b.out; }
+  // Écho : croche pointée calée sur le tempo, avec répétitions
+  { const b=dryWet(node), d=ctx.createDelay(2), fb=ctx.createGain(), f=ctx.createBiquadFilter(); f.type="lowpass"; f.frequency.value=3500; d.delayTime.value=0.45; node.connect(d); d.connect(f); f.connect(fb); fb.connect(d); f.connect(b.wet); fxNodes.delay={b,d,fb}; node=b.out; }
+  // Grande réverb : salle de 5 s
+  { const b=dryWet(node), cv=ctx.createConvolver(); cv.buffer=makeImpulse(5); node.connect(cv); cv.connect(b.wet); fxNodes.reverb={b}; node=b.out; }
+  // Compresseur : resserre le son, plus fort et plus « collé »
+  { const b=dryWet(node), c=ctx.createDynamicsCompressor(), mk=ctx.createGain(); node.connect(c); c.connect(mk); mk.connect(b.wet); fxNodes.comp={b,c,mk}; node=b.out; }
+  node.connect(comp);
+  applyFx();
+}
+function applyFx(){
+  if(!fxIn) return; const t=ctx.currentTime, beat=60/tempo(), set=(p,v)=>p.setTargetAtTime(v,t,0.05);
+  const a=k=>FX[k].on?FX[k].amt:0;
+  const dw=(b,x,maxWet=0.7)=>{ set(b.dry.gain, k==="vibrato"?1-x:1-x*0.5); set(b.wet.gain, x*maxWet); };
+  let k;
+  k="phaser";  { const n=fxNodes[k], x=a(k), on=x>0; set(n.b.dry.gain,on?0.8:1); set(n.b.wet.gain,on?0.8:0); set(n.fb.gain,on?0.35+x*0.3:0); n.l.forEach((l,i)=>l.o.frequency.setTargetAtTime(0.15*Math.pow(70,x)*(1+i*0.03),t,0.1)); /* 0,15 Hz (lent) à ~10 Hz (très rapide) */ }
+  k="filter";  { const n=fxNodes[k], x=a(k), on=x>0, bar=(()=>{ try{ const r=CUR(); return beat*Math.max(1,barLen(r)/(r.div||4)); }catch(e){ return beat*4; } })();
+    const fc=on?6000*Math.pow(0.06,x):8000; set(n.b.dry.gain,on?0:1); set(n.b.wet.gain,on?1:0); set(n.f.frequency,fc); set(n.f.Q,on?2+x*14:1);
+    n.l.o.frequency.setTargetAtTime(1/bar,t,0.05); set(n.l.g.gain,on?fc*0.85:0); }
+  k="drive";   { const n=fxNodes[k], x=a(k), on=x>0; set(n.b.dry.gain,on?0:1); set(n.b.wet.gain,on?1:0); set(n.pre.gain,1+x*24); set(n.post.gain,on?0.4/(1+x*4):0); set(n.tone.frequency,9000-x*5000); }
+  k="pump";    { const n=fxNodes[k], x=a(k);
+    if(x>0){ const per=beat; if(!n.osc || Math.abs(n.per-per)>1e-4 || n.rh!==S.rhythmOn){ if(n.osc){ try{n.osc.stop();}catch(e){} n.osc.disconnect(); }
+        const o=ctx.createOscillator(); o.type="sawtooth"; o.frequency.value=1/per; o.connect(n.depth);
+        let st=ctx.currentTime+0.02; if(S.rhythmOn){ const anc=nextT-step*stepDur(); st=anc+Math.ceil((ctx.currentTime+0.02-anc)/per)*per; }
+        o.start(st); n.osc=o; n.per=per; n.rh=S.rhythmOn; }
+      set(n.depth.gain,x*0.45); set(n.g.gain,1-x*0.45); }
+    else { set(n.depth.gain,0); set(n.g.gain,1); } }
+  k="vibrato"; { const n=fxNodes[k], x=a(k); set(n.b.dry.gain,x>0?0:1); set(n.b.wet.gain,x>0?1:0); set(n.l.g.gain,x*0.004); }
+  k="delay";   { const n=fxNodes[k], x=a(k); set(n.d.delayTime,beat*0.75); set(n.b.dry.gain,1); set(n.b.wet.gain,x*0.6); set(n.fb.gain,0.2+x*0.5); }
+  k="reverb";  { const n=fxNodes[k], x=a(k); set(n.b.dry.gain,1-x*0.3); set(n.b.wet.gain,x*0.9); }
+  k="comp";    { const n=fxNodes[k], x=a(k); set(n.c.threshold,-10-x*30); set(n.c.ratio,2+x*10); set(n.mk.gain,1+x*1.5); set(n.b.dry.gain,x>0?0:1); set(n.b.wet.gain,x>0?1:0); }
+  fxUi();
+}
+S.knobMode="params";
+// Intermédiaire : à droite, le panneau montre soit les 8 effets, soit à quoi servent les 8 potards, selon leur mode.
+function buildKnobView(){
+  const kv=$("knobView"); if(!kv) return; kv.innerHTML="";
+  for(let cc=1;cc<=8;cc++){ const key=ccMap[cc], lab=(KNOBS.find(k=>k[0]===key)||[])[1]; const off=!key||INTER_HIDDEN_KNOBS.includes(key);
+    const d=document.createElement("div"); d.className="knob";
+    d.innerHTML=`<button disabled>${cc} · ${off?"sans effet ici":lab+(key==="tempo"?" <b id='kvbpm'>"+tempo()+"</b>":"")}</button>`+(off?"":`<input type="range" min="0" max="1" step="0.01" id="kv_${key}" value="${S.p[key]}">`);
+    kv.appendChild(d); const r=d.querySelector("input"); if(r) r.oninput=e=>{ S.p[key]=+e.target.value; const k=$("k_"+key); if(k) k.value=S.p[key]; onParam(key); };
+  }
+}
+function knobViewSync(key){ const r=$("kv_"+key); if(r) r.value=S.p[key]; const b=$("kvbpm"); if(b) b.textContent=tempo(); }
+function fxUi(){
+  if($("knobView")){ const fx=S.knobMode==="fx"; $("knobView").style.display=fx?"none":""; $("fxGrid").style.display=fx?"":"none"; const l=$("fxPanel").querySelector("label"); if(l) l.textContent=fx?"Effets":"Potards"; }
+  FX_LIST.forEach(([k,name],i)=>{ const b=$("fxb_"+k), r=$("fxr_"+k); if(!b) return; b.classList.toggle("on",FX[k].on); r.value=FX[k].amt; });
+  const m=$("knobModeBtn"); if(m){ m.classList.toggle("on",S.knobMode==="fx"); m.textContent=S.knobMode==="fx"?"Potards du MPK : effets ✓":"Potards du MPK : réglages (cliquer pour les effets)"; }
+}
+function buildFxPanel(){
+  const p=$("fxGrid"); p.innerHTML="";
+  FX_LIST.forEach(([k,name],i)=>{ const d=document.createElement("div"); d.className="knob";
+    d.innerHTML=`<button id="fxb_${k}">${i+1} · ${name}</button><input type="range" min="0" max="1" step="0.01" id="fxr_${k}">`;
+    p.appendChild(d);
+    d.querySelector("button").onclick=()=>{ FX[k].on=!FX[k].on; if(FX[k].on&&FX[k].amt<0.05) FX[k].amt=0.5; applyFx(); toast(name+" : "+(FX[k].on?"oui":"non")); };
+    d.querySelector("input").oninput=e=>{ FX[k].amt=+e.target.value; FX[k].on=FX[k].amt>0.02; applyFx(); };
+  });
+  $("knobModeBtn").onclick=()=>{ S.knobMode=S.knobMode==="fx"?"params":"fx"; fxUi(); toast(S.knobMode==="fx"?"Potards 1 à 8 = effets":"Potards = réglages"); };
+  fxUi();
+}
+// Potard du MPK en mode effets : son numéro (1 à 8, d'après la correspondance des réglages) choisit l'effet.
+function fxFromCC(d1,d2){
+  const idx=KNOBS.slice(0,8).findIndex(([key])=>ccMap[d1]===key); const i = (d1>=1&&d1<=8) ? d1-1 : idx;
+  if(i<0) return false; const [k,name]=FX_LIST[i]; const v=d2/127;
+  const was=FX[k].on; FX[k].amt=v; FX[k].on=v>0.02; applyFx(); if(was!==FX[k].on) toast(name+" : "+(FX[k].on?"oui":"non"));
+  return true;
+}
+
+// ---------- Niveaux d'interface : « avancée » (tout) et « intermédiaire » ----------
+// Intermédiaire : un seul son par instrument (pas de mélange accords, cordes/arpège, mélodie),
+// les 3 instruments côte à côte, et moins de réglages techniques.
+const UI_LEVEL = localStorage.getItem("ruthichord-ui")==="inter" ? "inter" : "avance";
+const INTER_HIDDEN_KNOBS=["mix","padMix"];
+function interClamp(){ if(UI_LEVEL!=="inter") return; S.p.mix=0; S.p.padMix=0; S.padType2=S.padType; if(S.melVoice==="plaque") S.melVoice=S.voice; }
+function moveInto(col, ids){ ids.forEach(id=>{ const el=$(id); if(el) col.appendChild(el); }); }
+function lbl(t){ const l=document.createElement("label"); l.textContent=t; return l; }
+function setupInterUi(){
+  document.body.classList.add("inter");
+  $("strings").closest(".panel").id="platePanel";
+  { const kv=document.createElement("div"); kv.id="knobView"; kv.className="knobs"; $("fxGrid").before(kv); buildKnobView(); fxUi(); }
+  { const rc=document.createElement("div"); rc.id="rightCol"; $("soundPanel").before(rc); rc.append($("soundPanel"), $("fxPanel")); } $("chordGrid").closest(".panel").id="rhythmPanel";
+  interClamp();
+  const sec=document.createElement("section"); sec.className="panel"; sec.id="instrPanel";
+  sec.innerHTML=`<div class="instr"><h3>🎹 Accords</h3><div class="col" id="colA"></div></div>
+    <div class="instr"><h3>🪕 Arpège</h3><div class="col" id="colB"></div></div>
+    <div class="instr"><h3>🎵 Mélodie</h3><div class="col" id="colC"></div></div>`;
+  const strings=$("strings").closest(".panel"); strings.after(sec);
+  // Accords : tenu, son unique, disposition
+  const a=$("colA"); a.append(lbl("Son")); moveInto(a,["padType"]); a.append(lbl("Disposition")); moveInto(a,["voicingSel","latchBtn"]);
+  // Cordes & arpège : son unique (celui de la plaque), puis l'arpège
+  const b=$("colB"); b.append(lbl("Son")); moveInto(b,["voice"]); moveInto(b,["arpBtn"]); b.append(lbl("Type")); moveInto(b,["arpMode"]);
+  b.append(lbl("Vitesse")); moveInto(b,["arpRate","arpBpmLbl","arpOct"]);
+  // Mélodie : ce que fait le clavier, son, volume
+  const c=$("colC"); c.append(lbl("Le clavier joue")); moveInto(c,["splitSel"]); const mu=$("melUi"); c.appendChild(mu);
+  // la balance n'a de sens qu'en mode mélodie : on garde l'affichage géré par setKb
+  // Option « comme la plaque » inutile ici : on la retire
+  const mv=$("melVoice"); [...mv.options].forEach(o=>{ if(o.value==="plaque") o.remove(); }); if(!VOICES[S.melVoice]) S.melVoice=S.voice; mv.value=S.melVoice;
+  // Ce qui reste caché en intermédiaire
+  ["subvoice","mixUi","padMixUi","padType2","drumSrc","beatRec","beatClear","beatInfo","autoBassBtn","autoChordsBtn","bankBtn","bankClear","bankInfo","learnPlate","learnPads","resetMap","monitor","meterSel"].forEach(id=>{ const el=$(id); if(el) el.classList.add("hideInter"); });
+  document.querySelectorAll("#soundPanel label, .panel label").forEach(l=>{ const t=l.textContent.trim(); if(["Son","Sous-son","Mélange","Accords","Batterie","Accompagnement","Mesure","Clavier"].includes(t) && !l.closest("#instrPanel")) l.classList.add("hideInter"); });
+  // le joystick et le panneau des potards sans les mélanges
+  buildKnobs();
+}
+
+// ---------- Mémoires ----------
+function memKey(i){ return "ruthichord-mem-"+i; }
+function memSave(i){
+  const m={voice:S.voice,sub:S.sub,p:{...S.p},rhythm:S.rhythm,rhythmOn:S.rhythmOn,mode:S.mode,tonic:S.tonic,latch:S.latch,arp:{on:ARP.on,mode:ARP.mode,rate:ARP.rate,oct:ARP.oct},padType:S.padType,padType2:S.padType2,drumSrc:S.drumSrc,variant:S.variant,fill:S.fill,voicingType:S.voicingType,kb:S.kb,melVoice:S.melVoice,fx:JSON.parse(JSON.stringify(FX))};
+  localStorage.setItem(memKey(i),JSON.stringify(m)); memUi(i,true);
+}
+function memLoad(i){
+  let m; try{ m=JSON.parse(localStorage.getItem(memKey(i))); }catch(e){}
+  if(!m) return;
+  S.voice=VOICES[m.voice]?m.voice:"omni"; S.sub=VOICES[m.sub]?m.sub:"cordes"; Object.assign(S.p,m.p); S.rhythm=RHYTHMS[m.rhythm]?m.rhythm:"Pop"; S.mode=m.mode; S.tonic=m.tonic;
+  if(m.fx){ for(const k in m.fx) if(FX[k]) Object.assign(FX[k],m.fx[k]); if(ctx) applyFx(); }
+  if(m.melVoice){ S.melVoice=m.melVoice; fillMelSelect(); } if($("melVolUi")) $("melVolUi").value=S.p.melVol??0.8;
+  if(m.kb && window.setKb) setKb(m.kb);
+  if(m.voicingType&&VOICINGS[m.voicingType]){ S.voicingType=m.voicingType; $("voicingSel").value=S.voicingType; S.curV=computeVoicing(S.chord); }
+  if(m.variant&&VARIANTS[m.variant]){ S.variant=m.variant; $("variant").value=S.variant; } if(m.fill!=null){ S.fill=m.fill; $("fillBtn").classList.toggle("on",S.fill); $("fillBtn").textContent="Fill : "+(S.fill?"oui":"non"); }
+  if(m.drumSrc){ S.drumSrc=m.drumSrc; $("drumSrc").value=S.drumSrc; beatUi(); }
+  const okPad=k=>k&&(PADS[k]||(k.startsWith("v:")&&VOICES[k.slice(2)]));
+  if(okPad(m.padType)) S.padType=m.padType; if(okPad(m.padType2)) S.padType2=m.padType2; fillPadSelects(); $("padMixUi").value=S.p.padMix||0;
+  if(m.arp){ ARP.mode=m.arp.mode; ARP.rate=m.arp.rate; ARP.oct=m.arp.oct; $("arpMode").value=ARP.mode; $("arpRate").value=ARP.rate; $("arpOct").value=ARP.oct; if(m.arp.on!==ARP.on) setArp(m.arp.on); }
+  warmAll();
+  if(m.latch!==S.latch) $("latchBtn").click();
+  $("voice").value=S.voice; $("subvoice").value=S.sub; $("mixUi").value=S.p.mix; $("rhythm").value=S.rhythm;
+  $("mode").value=S.mode; $("tonic").value=S.tonic;
+  interClamp(); if(UI_LEVEL==="inter"){ $("padType").value=S.padType; if($("melVoice")) $("melVoice").value=S.melVoice; }
+  KNOBS.forEach(([k])=>{ const el=$("k_"+k); if(el) el.value=S.p[k]; });
+  applyParams(); if($("bpm")) $("bpm").textContent=tempo(); $("tempoUi").value=S.p.tempo; buildGrid();
+  if(ctx && m.rhythmOn!==S.rhythmOn) setRhythm(m.rhythmOn);
+  memUi(i,true);
+}
+function memUi(flashI){
+  document.querySelectorAll(".mem").forEach(b=>{ const i=+b.dataset.m; b.classList.toggle("full",!!localStorage.getItem(memKey(i))); });
+  if(flashI!=null){ const b=document.querySelector(`.mem[data-m="${flashI}"]`); b.classList.add("flash"); setTimeout(()=>b.classList.remove("flash"),400); }
+}
+// appui court = rappeler, appui long (1 s) = sauver
+const holdT={};
+function memDown(i){ holdT[i]=setTimeout(()=>{ holdT[i]=null; memSave(i); },1000); }
+function memUp(i){ if(holdT[i]){ clearTimeout(holdT[i]); holdT[i]=null; memLoad(i); } }
+
+function cycleVoice(d){ const k=VOICE_KEYS, i=(k.indexOf(S.voice)+d+k.length)%k.length; S.voice=k[i]; $("voice").value=S.voice; toast("Son : "+VOICES[S.voice].name); pluck(5,0.7); }
+
+// ---------- Interface ----------
+const $ = id => document.getElementById(id);
+function renderChord(){
+  const c=S.chord;
+  $("chordName").textContent = chordLabel(c);
+  $("chordSub").textContent = chordSymbol(c) + "  ·  " + ((S.curV||voicing(c)).length + (padBass(c)!=null?1:0)) + " notes" + (c.deg?"  ·  degré "+c.deg:"") + (c.fam?"  ·  accords "+c.fam:"") + ((S.held!=null||latchOn())?(S.padSound?"":"  ·  accords muets : l'accord sonne en grattant, avec l'arpège et le rythme"):"  ·  (cordes seulement)");
+  document.querySelectorAll(".cbtn").forEach(b=>b.classList.toggle("active",+b.dataset.n===S.held));
+}
+function buildGrid(){
+  const g=$("chordGrid"); g.innerHTML="";
+  for(let n=S.low;n<S.low+24;n++){
+    const c=chordFromKey(n), b=document.createElement("button"), pc=n%12;
+    b.className="cbtn"+([1,3,6,8,10].includes(pc)?" black":""); b.dataset.n=n;
+    b.textContent=chordSymbol(c);
+    b.onpointerdown=e=>{e.preventDefault(); keyDown(n,false);};
+    b.onpointerup=b.onpointerleave=b.onpointercancel=()=>{ if(downKeys.has(n)) keyUp(n); };
+    g.appendChild(b);
+  }
+}
+function buildKnobs(){
+  const k=$("knobs"); k.innerHTML="";
+  KNOBS.filter(([key])=>UI_LEVEL!=="inter"||!INTER_HIDDEN_KNOBS.includes(key)).forEach(([key,label])=>{
+    const cc = Object.keys(ccMap).find(c=>ccMap[c]===key);
+    const d=document.createElement("div"); d.className="knob";
+    d.innerHTML=`<span>${label}${key==="tempo"?" <b id='bpm'>"+tempo()+"</b>":""}</span>
+      <input type="range" min="0" max="1" step="0.01" value="${S.p[key]}" id="k_${key}">
+      <button data-k="${key}">${cc?"CC "+cc:"apprendre"}</button>`;
+    k.appendChild(d);
+    d.querySelector("input").oninput=e=>{ S.p[key]=+e.target.value; onParam(key); };
+    d.querySelector("button").onclick=e=>{ learnCC=key; document.querySelectorAll(".knob button").forEach(x=>x.classList.remove("learning")); e.target.classList.add("learning"); e.target.textContent="tourne…"; };
+  });
+  if($("knobView")) buildKnobView();
+}
+function arpUi(){ const l=$("arpBpmLbl"); if(l) l.textContent=`${Math.round(tempo()*ARP.rate)} notes/min (tempo ${tempo()})`; const r=$("arpRate"); if(r) r.value=String(ARP.rate); }
+function onParam(key){ applyParams(); knobViewSync(key); if(key==="tempo") applyFx(); if(key==="melVol"&&$("melVolUi")) $("melVolUi").value=S.p.melVol; if(key==="arpSpeed"){ ARP.rate=ARP_RATES[Math.round(S.p.arpSpeed*(ARP_RATES.length-1))]; } if(key==="arpSpeed"||key==="tempo") arpUi(); if(key==="tempo"){ if($("bpm")) $("bpm").textContent=tempo(); if($("tempoUi")) $("tempoUi").value=S.p.tempo; } if(key==="decay"||key==="bright") drawStrings(); if(key==="decay"){ clearTimeout(window._dw); window._dw=setTimeout(warmAll,400); } }
+
+// Cordes (canvas)
+const cv=$("strings"), g2=cv.getContext("2d"); let glow=new Array(24).fill(0);
+const HUES=[0,25,45,60,95,140,170,195,220,255,285,320];
+function resize(){ const r=cv.getBoundingClientRect(); cv.width=r.width*devicePixelRatio; cv.height=r.height*devicePixelRatio; drawStrings(); }
+function drawStrings(){
+  const W=cv.width,H=cv.height; g2.clearRect(0,0,W,H);
+  const notes=stringNotes();
+  for(let i=0;i<NSTR;i++){
+    const x=(i+0.5)*W/NSTR, hue=HUES[notes[i]%12], a=glow[i];
+    g2.strokeStyle=`hsla(${hue},80%,${55+a*25}%,${0.55+a*0.45})`; g2.lineWidth=(2+a*6)*devicePixelRatio;
+    g2.shadowColor=`hsl(${hue},90%,60%)`; g2.shadowBlur=a*30*devicePixelRatio;
+    g2.beginPath(); g2.moveTo(x,10*devicePixelRatio); g2.lineTo(x,H-26*devicePixelRatio); g2.stroke();
+    g2.shadowBlur=0; g2.fillStyle="#b9aec8"; g2.font=`${11*devicePixelRatio}px system-ui`; g2.textAlign="center";
+    g2.fillText(NAMES_EN[notes[i]%12],x,H-8*devicePixelRatio);
+  }
+}
+function flash(i){ glow[i]=1; }
+(function anim(){ let any=false; for(let i=0;i<NSTR;i++){ if(glow[i]>0){ glow[i]=Math.max(0,glow[i]-0.04); any=true; } } if(any) drawStrings(); requestAnimationFrame(anim); })();
+
+// Gratter à la souris / au doigt
+const ptr=new Map(); // un doigt = un balayage indépendant
+function idxFromEvent(e){ const r=cv.getBoundingClientRect(); return Math.max(0,Math.min(NSTR-1,Math.floor((e.clientX-r.left)/r.width*NSTR))); }
+function strumTo(idx, last, vel){
+  if(last==null){ pluck(idx,vel); return; }
+  const dir=idx>last?1:-1; for(let i=last+dir; dir>0?i<=idx:i>=idx; i+=dir) pluck(i,vel);
+}
+cv.addEventListener("pointerdown",e=>{ e.preventDefault(); cv.setPointerCapture(e.pointerId); const i=idxFromEvent(e); ptr.set(e.pointerId,i); pluck(i,0.85); });
+cv.addEventListener("pointermove",e=>{ if(!ptr.has(e.pointerId)) return; const last=ptr.get(e.pointerId), i=idxFromEvent(e); if(i!==last){ strumTo(i,last,0.75); ptr.set(e.pointerId,i); } });
+const ptrEnd=e=>ptr.delete(e.pointerId); cv.addEventListener("pointerup",ptrEnd); cv.addEventListener("pointercancel",ptrEnd);
+
+// ---------- MIDI ----------
+let learnCC=null, learnPlate=null, learnPads=false, jsLast=null, plateMap={};
+// Pads du MPK : par défaut canal 10, notes 36 à 51. Sinon, « Apprendre les pads » (toucher le pad 1 de la banque A).
+let padCfg={ch:9,base:36}; try{ const c=JSON.parse(localStorage.getItem("ruthichord-pads")); if(c&&c.ch!=null) padCfg=c; }catch(e){}
+function padIndex(ch,d1){
+  if(ch===padCfg.ch && d1>=padCfg.base && d1<padCfg.base+16) return d1-padCfg.base;
+  if(ch===9 && d1>=36 && d1<=51) return d1-36;
+  if(ch!==0 && ch!==15 && ch!==9 && d1>=36 && d1<=51) return d1-36; // pads réglés sur un autre canal que le clavier
+  return -1;
+}
+try{ plateMap=JSON.parse(localStorage.getItem("ruthichord-plate"))||{}; }catch(e){}
+function padIndexToString(p){ return p<8 ? p+2 : p-4; }
+// Séparation accords / mélodie : toujours entre la 7e et la 8e touche blanche du MPK (entre le 1er Si et le 2e Do),
+// même après les boutons OCTAVE. Le MPK ne dit pas son octave : on la déduit des notes jouées. Une note sous le clavier
+// supposé (ou au-dessus) recale la fenêtre de 25 touches.
+let kbBase=+localStorage.getItem("ruthichord-kbbase")||48;
+function trackKbBase(n){ let b=kbBase; if(n<b) b=Math.floor(n/12)*12; else if(n>b+24) b=Math.ceil((n-24)/12)*12; if(b!==kbBase){ kbBase=b; localStorage.setItem("ruthichord-kbbase",b); } }
+const splitNote=()=>kbBase+12;
+const isPlatePort = name => /playtron|touchme/i.test(name||"");
+const isInstrument = name => /ruthichord|circuitpython/i.test(name||"");
+function setStrings(n){ if(n===NSTR) return; NSTR=n; drawStrings(); }
+// Banque A : 1-4 mémoires · 5 boucle · 6 effacer boucle · 7/8 son -/+
+// Banque B : 1 accord tenu · 2 rythme marche/arrêt · 3/4 rythme -/+ · 5 tempo au tapotement · 6 arpège · 7/8 tonalité -/+
+// Pads (mode NOTE du MPK) = toujours des percussions, sensibles à la force de frappe.
+// Banque A, le kit de base : grosse caisse, caisse claire, charleston fermé, charleston ouvert, clap, tom aigu, tom grave, cymbale crash
+// Banque B, les percussions : rimshot, shaker, conga aiguë, conga grave, cloche, claves, tambourin, cymbale ride
+// Les commandes passent en mode PROG CHANGE du MPK (même ordre qu'avant) et restent à l'écran.
+const PAD_DRUMS=["k","s","h","o","c","t","T","x","r","p","g","G","w","l","j","y"];
+const DRUM_NAMES_FR={k:"Grosse caisse",s:"Caisse claire",h:"Charleston",o:"Charleston ouvert",c:"Clap",t:"Tom aigu",T:"Tom grave",x:"Crash",r:"Rimshot",p:"Shaker",g:"Conga aiguë",G:"Conga grave",w:"Cloche",l:"Claves",j:"Tambourin",y:"Ride"};
+let padVel=0.85;
+// Pads = raccourcis de l'interface (29/12). Rangée du bas (pads 1-4) : rythme, accord tenu, arpège, (libre).
+// Rangée du haut (pads 5-8) : la boucle, comme une pédale de boucle : Boucle (enregistrer / superposer), Stop, Annuler, Effacer.
+// Kill switch : silence immédiat de tout (accords, accord tenu, arpège, rythme, boucle en pause, notes qui résonnent).
+function killAll(){
+  if(!ctx) return; stopAll(); S.silenced=true;
+  if(S.rhythmOn) setRhythm(false);
+  if(L.state==="rec"||L.state==="armed"){ L.state="idle"; L.events=[]; }
+  if(L.state==="play"||L.state==="dub"){ if(L.state==="dub") L.dub=null; loopHalt(); L.state="stopped"; }
+  loopUi();
+  const t=ctx.currentTime; master.gain.cancelScheduledValues(t); master.gain.setTargetAtTime(0,t,0.01); setTimeout(()=>applyParams(),700);
+  toast("Tout coupé");
+}
+const PAD_ACTIONS=[
+  ["Rythme marche/arrêt", ()=>{ if(ctx){ setRhythm(!S.rhythmOn); toast("Rythme : "+(S.rhythmOn?"oui":"non")); } }],
+  ["Accord tenu oui/non", ()=>{ $("latchBtn").click(); toast("Accord tenu : "+(S.latch?"oui":"non")); }],
+  ["Arpège marche/arrêt", ()=>{ setArp(!ARP.on); toast("Arpège : "+(ARP.on?"oui":"non")); }],
+  ["Tout couper (kill switch)", killAll],
+  ["Boucle : enregistrer / superposer", loopMain],
+  ["Boucle : stop / relancer", loopStopPlay],
+  ["Boucle : annuler la dernière couche", loopUndo],
+  ["Boucle : effacer (2 appuis)", loopClearPad],
+];
+function padCommand(p, down){
+  if(!down) return;
+  if(p===16){ runCommand(16); return; }
+  const a=PAD_ACTIONS[p%8]; if(a) a[1]();
+}
+// Commandes (pads en mode PROG CHANGE) : banque A 1-4 mémoires (rappel) · 5 boucle · 6 effacer · 7/8 son -/+
+// banque B 1 accord tenu · 2 rythme · 3/4 rythme -/+ · 5 tempo au tapotement · 6 arpège · 7/8 tonalité -/+
+function runCommand(p){
+  if(p<4){ memLoad(p); return; }
+  switch(p){
+    case 4: recToggle(); break;
+    case 5: loopClear(); break;
+    case 6: cycleVoice(-1); break;
+    case 7: cycleVoice(1); break;
+    case 8: $("latchBtn").click(); break;
+    case 9: if(ctx) setRhythm(!S.rhythmOn); break;
+    case 10: cycleRhythm(-1); break;
+    case 11: cycleRhythm(1); break;
+    case 12: tapTempo(); break;
+    case 13: setArp(!ARP.on); toast("Arpège : "+(ARP.on?"oui":"non")); break;
+    case 14: shiftTonic(-1); break;
+    case 15: shiftTonic(1); break;
+    case 16: stopAll(); if(S.rhythmOn) setRhythm(false); if(L.state==="play"){ loopHalt(); L.state="stopped"; loopUi(); } toast("Tout arrêté"); break;
+  }
+}
+function cycleRhythm(d){ const k=RHY_KEYS, i=(k.indexOf(S.rhythm)+d+k.length)%k.length; pickRhythm(k[i]); toast("Rythme : "+S.rhythm+" · "+tempo()); }
+function shiftTonic(d){ S.tonic=(S.tonic+d+12)%12; $("tonic").value=S.tonic; buildGrid(); toast("Tonalité : "+NAMES_FR[S.tonic]); }
+let taps=[];
+function tapTempo(){
+  const t=performance.now(); taps=taps.filter(x=>t-x<2500); taps.push(t);
+  if(taps.length>=2){ const d=(taps[taps.length-1]-taps[0])/(taps.length-1), bpm=Math.max(60,Math.min(160,60000/d));
+    S.p.tempo=(bpm-60)/100; const k=$("k_tempo"); if(k) k.value=S.p.tempo; onParam("tempo"); toast("Tempo : "+Math.round(bpm)); }
+}
+function selectVoiceIndex(i){ if(i<VOICE_KEYS.length){ S.voice=VOICE_KEYS[i]; $("voice").value=S.voice; toast("Son : "+VOICES[S.voice].name); pluck(5,0.7); } }
+let toastT=null;
+function toast(msg){ const el=$("toast"); el.textContent=msg; el.style.opacity=1; clearTimeout(toastT); toastT=setTimeout(()=>el.style.opacity=0,1200); }
+function onMidi(ev, port){
+  const [st,d1,d2]=ev.data, type=st&0xF0, ch=st&0x0F;
+  $("monitor").textContent=`dernier message : ${port||""} · canal ${ch+1} · ${({144:"note",128:"note off",176:"CC",192:"prog",224:"joystick"})[type]||type} ${d1??""} ${d2??""}`;
+  const pkey=port+":"+ch+":"+d1;
+  const instr = isInstrument(port);
+  const plate = isPlatePort(port) || ch===15;
+  const pIdx = plate ? -1 : (ch===9 && d1===52 ? 16 : padIndex(ch,d1)), isPad = pIdx>=0;
+  if(type===0x90 && d2>0){
+    if(learnPlate){ plateMap[pkey]=learnPlate.n++; $("learnPlate").textContent=`Touche la bande ${learnPlate.n+1}/12`;
+      if(learnPlate.n>=NSTR){ learnPlate=null; localStorage.setItem("ruthichord-plate",JSON.stringify(plateMap)); $("learnPlate").textContent="Plaque apprise ✓"; } return; }
+    if(pkey in plateMap) return pluck(plateMap[pkey], 0.85);
+    if(plate) return pluck(((d1-60)%NSTR+NSTR)%NSTR, ch===15 ? d2/127 : 0.85);
+    if(learnPads){ learnPads=false; padCfg={ch,base:d1}; localStorage.setItem("ruthichord-pads",JSON.stringify(padCfg)); $("learnPads").textContent=`Pads appris ✓ (canal ${ch+1})`; toast("Pads appris"); return; }
+    if(isPad){ padVel=0.35+0.65*d2/127; return padCommand(pIdx, true); }
+    if(!instr) trackKbBase(d1);
+    if(!instr && (S.kb==="melody" || (S.kb==="split" && d1>=splitNote()))){ melodyNote(d1, d2/127); return; }
+    return keyDown(d1, instr);
+  }
+  if(type===0x80 || (type===0x90 && d2===0)){
+    if(plate || pkey in plateMap) return;
+    if(isPad) return padCommand(pIdx, false);
+    if(!instr && (S.kb==="melody" || (S.kb==="split" && d1>=splitNote()))) return;
+    return keyUp(d1);
+  }
+  if(type===0xC0){ // mode PROG CHANGE du MPK : pads 1 à 8 (banque A ou B) = raccourcis
+    if(d1<16) padCommand(d1%8, true);
+    return;
+  }
+  if(type===0xB0 && d1===64 && !learnCC){ // pédale de sustain = accord tenu tant qu'elle est enfoncée
+    const on=d2>=64; if(on!==S.latch) $("latchBtn").click(); return;
+  }
+  if(type===0xB0){
+    if(learnCC){ for(const c in ccMap) if(ccMap[c]===learnCC) delete ccMap[c]; ccMap[d1]=learnCC; learnCC=null; saveMaps(); buildKnobs(); return; }
+    if(S.knobMode==="fx" && fxFromCC(d1,d2)) return;
+    const k=ccMap[d1]; if(!k){ toast(`Potard CC ${d1} libre : clique « apprendre » sous un réglage, puis tourne-le`); }
+    if(k && UI_LEVEL==="inter" && INTER_HIDDEN_KNOBS.includes(k)) return;
+    if(k){ S.p[k]=d2/127; $("k_"+k).value=S.p[k]; onParam(k); if(k==="mix") $("mixUi").value=S.p.mix; }
+    return;
+  }
+  if(type===0xE0){ // joystick gauche-droite = pitch bend -> gratter
+    const v=(d2<<7)|d1, idx=Math.min(NSTR-1,Math.floor(v/16384*NSTR));
+    if(jsLast==null){ jsLast=Math.floor(NSTR/2); }
+    if(idx!==jsLast){ strumTo(idx,jsLast,0.7); jsLast=idx; }
+  }
+}
+function initMidi(){
+  if(!navigator.requestMIDIAccess){ $("midi").textContent="MIDI indisponible dans ce navigateur : utilise Chrome ou Edge"; return; }
+  navigator.requestMIDIAccess().then(acc=>{
+    const hook=()=>{ const names=[]; acc.inputs.forEach(i=>{ i.onmidimessage=e=>onMidi(e,i.name); names.push(i.name); });
+      $("midi").textContent = names.length ? "MIDI : "+names.join(", ")+" ✓" : "MIDI : aucun clavier branché (la souris et le clavier d'ordinateur marchent aussi)"; };
+    hook(); acc.onstatechange=hook;
+  }).catch(()=>{ $("midi").textContent="MIDI refusé par le navigateur"; });
+}
+
+// ---------- Clavier d'ordinateur ----------
+// Marche en AZERTY comme en QWERTY : on regarde la lettre tapée, pas la position de la touche.
+// Rangée du milieu Q/A S D F G H J = touches blanches · rangée du haut Z/W E T Y U = touches noires · Maj = octave du haut (accords enrichis)
+const PC_KEYS={a:0,q:0,s:2,d:4,f:5,g:7,h:9,j:11,z:1,w:1,e:3,t:6,y:8,u:10};
+const NUM_KEYS=["Digit1","Digit2","Digit3","Digit4","Digit5","Digit6","Digit7","Digit8","Digit9","Digit0","Minus","Equal"];
+const pcDown=new Map();
+document.addEventListener("keydown",e=>{
+  if(e.target.tagName==="SELECT"||e.target.tagName==="INPUT"||e.repeat||e.ctrlKey||e.metaKey||e.altKey) return;
+  if(e.code==="Space"){ e.preventDefault(); return stopAll(); }
+  const k=(e.key||"").toLowerCase();
+  if(k in PC_KEYS){ const n=S.low+PC_KEYS[k]+(e.shiftKey?12:0); pcDown.set(e.code,n); keyDown(n,false); return; }
+  const i=NUM_KEYS.indexOf(e.code); if(i>=0) pluck(i,0.8);
+});
+document.addEventListener("keyup",e=>{ if(pcDown.has(e.code)){ const n=pcDown.get(e.code); pcDown.delete(e.code); if(downKeys.has(n)) keyUp(n); } });
+
+// ---------- Démarrage ----------
+function init(){
+  // Après un clic, on rend la main au clavier : sinon le bouton garde le « focus » et la barre d'espace ou Entrée le re-cliquent sans qu'on le voie.
+  document.addEventListener("click",e=>{ const b=e.target.closest&&e.target.closest("button"); if(b) setTimeout(()=>b.blur(),0); },true);
+  // Si le navigateur a mis le son en veille, on le réveille au moindre geste.
+  ["pointerdown","keydown"].forEach(ev=>document.addEventListener(ev,()=>{ if(ctx && ctx.state!=="running") ctx.resume(); },true));
+  loadMaps();
+  NAMES_FR.forEach((n,i)=>{ const o=document.createElement("option"); o.value=i; o.textContent=n+" ("+NAMES_EN[i]+")"; $("tonic").appendChild(o); });
+  const groups={}; RHY_KEYS.forEach(r=>{ const gname=RHYTHMS[r].grp; if(!groups[gname]){ groups[gname]=document.createElement("optgroup"); groups[gname].label=gname; $("rhythm").appendChild(groups[gname]); }
+    const o=document.createElement("option"); o.value=r; o.textContent=r+"  ("+RHYTHMS[r].bpm+")"; groups[gname].appendChild(o); });
+  // Mode du clavier : accords avec son · accords + mélodie · mélodie seule · accords muets (l'ancien « Nappe d'accord : non »)
+  const KB_TOAST={chords:"Clavier : accords",split:"Gauche : accords · droite : mélodie",melody:"Clavier : une touche = une note",silent:"Accords muets : choisis l'accord, puis gratte"};
+  function setKb(m){ S.kb=KB_TOAST[m]?m:"chords"; if(ctx) setTimeout(applyParams,0); S.padSound = S.kb!=="silent"; $("splitSel").value=S.kb; $("melUi").style.display=(S.kb==="split"||S.kb==="melody")?"contents":"none"; localStorage.setItem("ruthichord-kb",S.kb);
+    if(!S.padSound) stopPad(); else refreshPad(); renderChord(); }
+  window.setKb=setKb;
+  setKb(localStorage.getItem("ruthichord-kb") || (localStorage.getItem("ruthichord-split")==="1"?"split":"chords"));
+  $("splitSel").onchange=e=>{ setKb(e.target.value); toast(KB_TOAST[S.kb]); };
+  fillMelSelect(); $("melVoice").onchange=e=>{ S.melVoice=e.target.value; warmVoice(S.melVoice); melodyNote(67,0.7); };
+  $("melVolUi").value=S.p.melVol; $("melVolUi").oninput=e=>{ S.p.melVol=+e.target.value; const k=$("k_melVol"); if(k) k.value=S.p.melVol; applyParams(); };
+  $("mode").onchange=e=>{ S.mode=e.target.value; buildGrid(); };
+  $("tonic").onchange=e=>{ S.tonic=+e.target.value; buildGrid(); setChord(chordFromKey(S.low),null); stopAll(); };
+  $("rhythm").onchange=e=>pickRhythm(e.target.value);
+  S.autoBass=localStorage.getItem("ruthichord-autobass")!=="0"; S.autoChords=localStorage.getItem("ruthichord-autochords")!=="0";
+  const accUi=()=>{ $("autoBassBtn").classList.toggle("on",S.autoBass); $("autoBassBtn").textContent="Basse : "+(S.autoBass?"oui":"non"); $("autoChordsBtn").classList.toggle("on",S.autoChords); $("autoChordsBtn").textContent="Accords : "+(S.autoChords?"oui":"non"); };
+  $("autoBassBtn").onclick=()=>{ S.autoBass=!S.autoBass; localStorage.setItem("ruthichord-autobass",S.autoBass?"1":"0"); accUi(); };
+  $("autoChordsBtn").onclick=()=>{ S.autoChords=!S.autoChords; localStorage.setItem("ruthichord-autochords",S.autoChords?"1":"0"); accUi(); refreshPad(); };
+  accUi();
+  Object.entries(VARIANTS).forEach(([k,v])=>{ const o=document.createElement("option"); o.value=k; o.textContent=v; $("variant").appendChild(o); });
+  const meters=[]; RHY_KEYS.forEach(k=>{ const m=meterOf(RHYTHMS[k]); if(!meters.includes(m)) meters.push(m); });
+  const morder=["4/4","3/4","2/4","6/8","12/8","5/4","7/4","7/8","9/8","10/4","16/8"]; meters.sort((a,b)=>morder.indexOf(a)-morder.indexOf(b));
+  meters.forEach(m=>{ const o=document.createElement("option"); o.value=m; o.textContent=m; $("meterSel").appendChild(o); });
+  $("meterSel").onchange=e=>{ const m=e.target.value; if(meterOf(RHYTHMS[S.rhythm])===m) return; const k=RHY_KEYS.find(k=>meterOf(RHYTHMS[k])===m && (m!=="4/4"||k==="Pop")); if(k){ pickRhythm(k); toast("Mesure "+m+" : "+k); } };
+  meterUi(); $("variant").value=S.variant; $("variant").onchange=e=>{ S.variant=e.target.value; step=step%rlen(CUR()); };
+  const fillUi=()=>{ $("fillBtn").classList.toggle("on",S.fill); $("fillBtn").textContent="Fill : "+(S.fill?"oui":"non"); };
+  $("fillBtn").onclick=()=>{ S.fill=!S.fill; fillUi(); };
+  $("drumSrc").onchange=e=>{ S.drumSrc=e.target.value; };
+  if($("beatRec")) $("beatRec").onclick=()=>{ if(!ctx) return; BEAT.rec=!BEAT.rec;
+    if(BEAT.rec){
+      if(S.drumSrc==="rythme"){ S.drumSrc="both"; $("drumSrc").value="both"; } if(!S.rhythmOn) setRhythm(true); toast("Tape le beat sur les pads"); }
+    beatUi(); };
+  $("beatClear").onclick=beatClear; beatUi();
+  $("rhythmBtn").onclick=()=>setRhythm(!S.rhythmOn);
+  $("latchBtn").onclick=()=>{ S.latch=!S.latch; S.silenced=false; $("latchBtn").classList.toggle("on",S.latch); $("latchBtn").textContent="Accord tenu : "+(S.latch?"oui":"non"); if(!S.latch&&S.held==null) stopPad(); renderChord(); };
+  $("learnPads").onclick=()=>{ learnPads=true; $("learnPads").textContent="Touche le pad 1 (banque A)…"; };
+  $("learnPlate").onclick=()=>{ learnPlate={n:0}; plateMap={}; $("learnPlate").textContent="Touche la bande 1/12"; };
+  $("resetMap").onclick=()=>{ padCfg={ch:9,base:36}; localStorage.removeItem("ruthichord-pads"); $("learnPads").textContent="Apprendre les pads"; defaultMaps(); saveMaps(); buildKnobs(); plateMap={}; localStorage.removeItem("ruthichord-plate"); $("learnPlate").textContent="Apprendre la plaque"; };
+
+  fillVoiceSelects(); $("mixUi").value=S.p.mix;
+  $("voice").onchange=e=>{ S.voice=e.target.value; warmVoice(S.voice); setTimeout(()=>pluck(5,0.7),60); };
+  $("subvoice").onchange=e=>{ S.sub=e.target.value; warmVoice(S.sub); };
+  $("arpBtn").onclick=()=>setArp(!ARP.on);
+  $("arpMode").onchange=e=>{ ARP.mode=e.target.value; ARP.i=0; };
+  $("arpRate").onchange=e=>{ ARP.rate=+e.target.value; S.p.arpSpeed=ARP_RATES.indexOf(ARP.rate)/(ARP_RATES.length-1); const k=$("k_arpSpeed"); if(k) k.value=S.p.arpSpeed; arpUi(); };
+  $("arpOct").onchange=e=>{ ARP.oct=+e.target.value; };
+
+  fillPadSelects();
+  Object.entries(VOICINGS).forEach(([k,v])=>{ const o=document.createElement("option"); o.value=k; o.textContent=v; $("voicingSel").appendChild(o); });
+  $("voicingSel").value=S.voicingType; $("voicingSel").onchange=e=>{ S.voicingType=e.target.value; S.lastV=null; if(S.held!=="boucle"){ S.curV=computeVoicing(S.chord); refreshPad(); } renderChord(); };
+  $("padType").onchange=e=>{ S.padType=e.target.value; interClamp(); refreshPad(); };
+  $("uiLevel").value=UI_LEVEL; $("uiLevel").onchange=e=>{ localStorage.setItem("ruthichord-ui",e.target.value); location.reload(); };
+  $("padType2").onchange=e=>{ S.padType2=e.target.value; if(S.p.padMix<0.05){ S.p.padMix=0.5; $("padMixUi").value=0.5; } refreshPad(); };
+  $("padMixUi").value=S.p.padMix; $("padMixUi").oninput=e=>{ S.p.padMix=+e.target.value; const k=$("k_padMix"); if(k) k.value=S.p.padMix; };
+  $("padMixUi").onchange=()=>refreshPad();
+  arpUi();
+  $("bankBtn").onclick=()=>{ if(!ctx){ toast("Touche d'abord « Jouer »"); return; } $("bankFile").click(); };
+  $("bankFile").onchange=e=>{ bankAdd([...e.target.files]); e.target.value=""; };
+  $("bankClear").onclick=async()=>{ await bankClear(); await bankLoad(); toast("Banque vidée"); };
+  $("mixUi").oninput=e=>{ S.p.mix=+e.target.value; const k=$("k_mix"); if(k) k.value=S.p.mix; };
+  $("recBtn").onclick=()=>recToggle();
+  $("exportLoop").onclick=exportLoop;
+  $("recAudio").onclick=()=>{ if(mrec && mrec.state==="recording") audioRecStop(); else if(ctx && audioRecStart()) mrec._name="session"; }; $("loopStop").onclick=()=>loopClear();
+  document.querySelectorAll(".mem").forEach(b=>{ const i=+b.dataset.m;
+    b.onpointerdown=()=>memDown(i); b.onpointerup=()=>memUp(i); b.onpointerleave=()=>{ if(holdT[i]){ clearTimeout(holdT[i]); holdT[i]=null; } }; });
+  memUi(); loopUi();
+  let wake=null;
+  async function setStage(on){
+    document.body.classList.toggle("stage",on); $("stageBtn").textContent=on?"Réglages":"Mode tablette";
+    try{ localStorage.setItem("ruthichord-stage",on?"1":"0"); }catch(e){}
+    try{ if(on && !document.fullscreenElement) await document.documentElement.requestFullscreen(); else if(!on && document.fullscreenElement) await document.exitFullscreen(); }catch(e){}
+    try{ if(on) await screen.orientation.lock("landscape"); }catch(e){}
+    try{ if(on && navigator.wakeLock) wake=await navigator.wakeLock.request("screen"); else if(wake){ wake.release(); wake=null; } }catch(e){}
+    setTimeout(resize,150);
+  }
+  $("stageBtn").onclick=()=>setStage(!document.body.classList.contains("stage"));
+  document.addEventListener("visibilitychange",async()=>{ if(document.visibilityState==="visible" && document.body.classList.contains("stage") && navigator.wakeLock){ try{ wake=await navigator.wakeLock.request("screen"); }catch(e){} } });
+  $("tempoUi").value=S.p.tempo;
+  $("tempoUi").oninput=e=>{ S.p.tempo=+e.target.value; const k=$("k_tempo"); if(k) k.value=S.p.tempo; onParam("tempo"); };
+  window._setStage=setStage;
+  buildGrid(); buildKnobs(); buildFxPanel(); if(UI_LEVEL==="inter") setupInterUi(); renderChord();
+  window.addEventListener("resize",resize); resize();
+  $("startBtn").onclick=()=>{ initAudio(); initMidi(); $("start").remove(); bankLoad(); warmAll();
+    let st=null; try{ st=localStorage.getItem("ruthichord-stage"); }catch(e){}
+    if(st==="1" || (st===null && matchMedia("(pointer:coarse)").matches)) window._setStage(true); };
+  if("serviceWorker" in navigator && (location.protocol==="https:"||location.hostname==="localhost")) navigator.serviceWorker.register("sw.js").catch(()=>{});
+}
+init();
+</script>
+</body>
+</html>
