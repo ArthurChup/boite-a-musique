@@ -107,6 +107,7 @@
   <h1>Ruthi<span>chord</span></h1>
   <div style="color:var(--muted);max-width:460px">Branche le clavier, puis touche le bouton pour réveiller le son.</div>
   <button id="startBtn">Jouer ✨</button>
+  <div style="color:var(--muted);font-size:12px;margin-top:8px">Version 37 · 30/12 allégée</div>
 </div>
 
 <header>
@@ -310,7 +311,7 @@ const mtof = m => 440*Math.pow(2,(m-69)/12);
 // ---------- Audio ----------
 let melBus=null, recDest=null, ctx, master, comp, dry, wet, conv, harpBus, harpFilter, chordBus, drumBus, bassBus, noiseBuf;
 function initAudio(){
-  ctx = new (window.AudioContext||window.webkitAudioContext)({latencyHint:/Android/i.test(navigator.userAgent)?"balanced":"interactive"});
+  ctx = new (window.AudioContext||window.webkitAudioContext)({latencyHint:(()=>{ const q=parseFloat(new URLSearchParams(location.search).get("latence")); if(q>0) return q; return /Android/i.test(navigator.userAgent)?"balanced":"interactive"; })()});
   master = ctx.createGain(); comp = ctx.createDynamicsCompressor();
   comp.connect(ctx.destination);
   // la sortie d'enregistrement n'est branchée que pendant un enregistrement (allègement)
@@ -414,7 +415,7 @@ function warmVoice(k){
   if(!warmT) warmT=setTimeout(warmStep,30);
 }
 function warmStep(){ warmT=null; const t=performance.now(); while(warmQ.length && performance.now()-t<12){ const [v,m]=warmQ.shift(); ksBuffer(v,m); } if(warmQ.length) warmT=setTimeout(warmStep,30); }
-function warmAll(){ warmQ=[]; [S.voice,S.sub,"nylon"].forEach(warmVoice); }
+function warmAll(){ warmQ=[]; [S.voice,S.sub,"nylon",S.melVoice].forEach(warmVoice); }
 
 function nearestSample(list,m){ let best=list[0]; for(const s of list) if(Math.abs(s.m-m)<Math.abs(best.m-m)) best=s; return best; }
 function noiseHit(t,freq,q,level,len,bus){
@@ -1220,6 +1221,7 @@ function fxFromCC(d1,d2){
 // ---------- Niveaux d'interface : « avancée » (tout) et « intermédiaire » ----------
 // Intermédiaire : un seul son par instrument (pas de mélange accords, cordes/arpège, mélodie),
 // les 3 instruments côte à côte, et moins de réglages techniques.
+const APP_VERSION="Version 37 · 30/12 allégée";
 const UI_LEVEL = localStorage.getItem("ruthichord-ui")==="inter" ? "inter" : "avance";
 const INTER_HIDDEN_KNOBS=["mix","padMix"];
 function interClamp(){ if(UI_LEVEL!=="inter") return; S.p.mix=0; S.p.padMix=0; S.padType2=S.padType; if(S.melVoice==="plaque") S.melVoice=S.voice; }
@@ -1607,7 +1609,7 @@ function init(){
   window._setStage=setStage;
   buildGrid(); buildKnobs(); buildFxPanel(); if(UI_LEVEL==="inter") setupInterUi(); renderChord();
   window.addEventListener("resize",resize); resize();
-  $("startBtn").onclick=()=>{ initAudio(); initMidi(); $("start").remove(); bankLoad(); warmAll();
+  $("startBtn").onclick=()=>{ initAudio(); initMidi(); $("start").remove(); bankLoad(); warmAll(); setTimeout(()=>toast(`${APP_VERSION} · tampon ${Math.round((ctx.baseLatency||0)*1000)} ms`),400);
     let st=null; try{ st=localStorage.getItem("ruthichord-stage"); }catch(e){}
     if(st==="1" || (st===null && matchMedia("(pointer:coarse)").matches)) window._setStage(true); };
   if("serviceWorker" in navigator && (location.protocol==="https:"||location.hostname==="localhost")) navigator.serviceWorker.register("sw.js").catch(()=>{});
