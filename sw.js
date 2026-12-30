@@ -1,6 +1,6 @@
 // Garde l'appli en mémoire sur la tablette pour qu'elle marche sans internet.
-const CACHE = "ruthichord-v35";
-const FILES = ["./", "./index.html", "./intermediaire.html", "./manifest.webmanifest", "./icon-192.png", "./icon-512.png"];
+const CACHE = "ruthichord-v36";
+const FILES = ["./", "./index.html", "./avancee.html", "./intermediaire.html", "./manifest.webmanifest", "./icon-192.png", "./icon-512.png"];
 self.addEventListener("install", e => { e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILES))); self.skipWaiting(); });
 self.addEventListener("activate", e => { e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== CACHE).map(k => caches.delete(k))))); self.clients.claim(); });
 // réseau d'abord (pour recevoir les mises à jour), sinon la copie en mémoire

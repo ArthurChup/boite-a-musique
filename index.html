@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="robots" content="noindex,nofollow">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Ruthichord</title>
+<title>Ruthichord intermédiaire</title>
 <meta name="theme-color" content="#1d1a24">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon-512.png">
@@ -149,7 +149,7 @@
       <button class="mem" data-m="0">1</button><button class="mem" data-m="1">2</button>
       <button class="mem" data-m="2">3</button><button class="mem" data-m="3">4</button>
       <label id="memHint">clic = rappeler · clic long = sauver</label>
-      <select id="uiLevel" title="Niveau d'interface"><option value="avance">Interface avancée</option><option value="inter">Interface intermédiaire</option></select>
+      <select id="uiLevel" style="display:none"><option value="inter">Interface intermédiaire</option></select>
     </div>
     <div class="row" style="margin-top:10px">
       <button id="arpBtn">Arpège : non</button>
@@ -310,10 +310,11 @@ const mtof = m => 440*Math.pow(2,(m-69)/12);
 // ---------- Audio ----------
 let melBus=null, recDest=null, ctx, master, comp, dry, wet, conv, harpBus, harpFilter, chordBus, drumBus, bassBus, noiseBuf;
 function initAudio(){
-  ctx = new (window.AudioContext||window.webkitAudioContext)({latencyHint:"interactive"});
+  ctx = new (window.AudioContext||window.webkitAudioContext)({latencyHint:/Android/i.test(navigator.userAgent)?"balanced":"interactive"});
   master = ctx.createGain(); comp = ctx.createDynamicsCompressor();
   comp.connect(ctx.destination);
-  if(ctx.createMediaStreamDestination){ recDest=ctx.createMediaStreamDestination(); comp.connect(recDest); }
+  // la sortie d'enregistrement n'est branchée que pendant un enregistrement (allègement)
+  if(ctx.createMediaStreamDestination){ recDest=ctx.createMediaStreamDestination(); }
   conv = ctx.createConvolver(); conv.buffer = makeImpulse(2.8);
   wet = ctx.createGain(); dry = ctx.createGain();
   conv.connect(wet); wet.connect(master); dry.connect(master);
@@ -421,10 +422,14 @@ function noiseHit(t,freq,q,level,len,bus){
   f.type="bandpass"; f.frequency.value=Math.min(16000,freq); f.Q.value=q; src.connect(f); f.connect(g); g.connect(bus);
   g.gain.setValueAtTime(level,t); g.gain.exponentialRampToValueAtTime(0.0001,t+len); src.start(t,Math.random()*0.5); src.stop(t+len+0.02);
 }
+// Limite de polyphonie (allègement) : au-delà de 24 notes qui sonnent encore, la plus ancienne s'éteint en douceur.
+const VOICE_MAX=24; let liveVoices=[];
+function voiceCap(g,end){ const now=ctx.currentTime; liveVoices=liveVoices.filter(x=>x.end>now); liveVoices.push({g,end});
+  while(liveVoices.length>VOICE_MAX){ const o=liveVoices.shift(); o.g.gain.setTargetAtTime(0,now,0.03); setTimeout(()=>{ try{o.g.disconnect();}catch(e){} },300); } }
 function playVoice(v, m, vel, level, t0, bus){
   const t=t0||ctx.currentTime, f=mtof(m), dur=(0.3+S.p.decay*6.5)*(v.dec||1), end=t+dur+0.15;
   bus=bus||harpBus;
-  const flt=ctx.createBiquadFilter(); flt.type="lowpass"; flt.frequency.value=v.cut||12000; flt.connect(bus);
+  const flt=ctx.createBiquadFilter(); flt.type="lowpass"; flt.frequency.value=v.cut||12000; const vgn=ctx.createGain(); flt.connect(vgn); vgn.connect(bus); voiceCap(vgn,end);
   if(v.fenv){ flt.frequency.setValueAtTime(v.cut,t); flt.frequency.exponentialRampToValueAtTime(Math.max(300,v.cut/6),t+dur*0.5); }
   let out=flt;
   if(v.trem){ const tg=ctx.createGain(), lfo=ctx.createOscillator(), lg=ctx.createGain();
@@ -1084,9 +1089,9 @@ function loopUi(){
 let mrec=null, mchunks=[], mstop=null;
 function audioRecStart(){
   if(!recDest||typeof MediaRecorder==="undefined"){ toast("Enregistrement impossible dans ce navigateur"); return false; }
-  mchunks=[]; mrec=new MediaRecorder(recDest.stream);
+  mchunks=[]; try{ comp.connect(recDest); }catch(e){} mrec=new MediaRecorder(recDest.stream);
   mrec.ondataavailable=e=>{ if(e.data.size) mchunks.push(e.data); };
-  mrec.onstop=()=>saveRecording(mrec._name||"enregistrement");
+  mrec.onstop=()=>{ try{ comp.disconnect(recDest); }catch(e){} saveRecording(mrec._name||"enregistrement"); };
   mrec.start(); $("recAudio").classList.add("on"); $("recAudio").textContent="■ Arrêter l'enregistrement"; return true;
 }
 function audioRecStop(){ if(mrec && mrec.state!=="inactive") mrec.stop(); clearTimeout(mstop); $("recAudio").classList.remove("on"); $("recAudio").textContent="⏺ Enregistrer l'audio"; $("exportLoop").classList.remove("on"); }
@@ -1124,35 +1129,39 @@ const FX={}; FX_LIST.forEach(([k])=>FX[k]={on:false,amt:0.5});
 let fxIn=null, fxNodes={};
 function dryWet(input){ const out=ctx.createGain(), dry=ctx.createGain(), wet=ctx.createGain(); input.connect(dry); dry.connect(out); wet.connect(out); return {out,dry,wet}; }
 function lfo(freq, depth, target){ const o=ctx.createOscillator(), g=ctx.createGain(); o.frequency.value=freq; g.gain.value=depth; o.connect(g); g.connect(target); o.start(); return {o,g}; }
+// Allègement (30/12) : un effet coupé est vraiment débranché, il ne calcule plus rien (la grande réverb surtout coûte cher).
+const fxFeed={}; function feed(k,src,dst){ fxFeed[k]={src,dst,on:false}; }
+function fxWire(k,on){ const f=fxFeed[k]; if(!f||f.on===on) return; if(on) f.src.connect(f.dst); else { try{ f.src.disconnect(f.dst); }catch(e){} } f.on=on; }
 function buildFx(){
   fxIn=ctx.createGain(); let node=fxIn;
   // Phaser : 6 filtres passe-tout balayés sur une large plage, avec réinjection (creux plus profonds, son plus « tournant »)
-  { const b=dryWet(node), inG=ctx.createGain(), fb=ctx.createGain(); fb.gain.value=0; node.connect(inG); let x=inG; const aps=[];
+  { const b=dryWet(node), inG=ctx.createGain(), fb=ctx.createGain(); fb.gain.value=0; feed("phaser",node,inG); let x=inG; const aps=[];
     for(let i=0;i<6;i++){ const a=ctx.createBiquadFilter(); a.type="allpass"; a.frequency.value=900*(1+i*0.15); a.Q.value=0.6; x.connect(a); x=a; aps.push(a); }
     x.connect(fb); fb.connect(inG); x.connect(b.wet); const l=aps.map((a,i)=>lfo(0.4,820*(1+i*0.15),a.frequency)); fxNodes.phaser={b,l,fb}; node=b.out; }
   // Filtre balayé : passe-bas résonant qui s'ouvre et se ferme au rythme (une mesure), typique des sons électro
-  { const b=dryWet(node), f=ctx.createBiquadFilter(); f.type="lowpass"; f.frequency.value=8000; f.Q.value=1; node.connect(f); f.connect(b.wet);
+  { const b=dryWet(node), f=ctx.createBiquadFilter(); f.type="lowpass"; f.frequency.value=8000; f.Q.value=1; feed("filter",node,f); f.connect(b.wet);
     const l=lfo(0.5,0,f.frequency); fxNodes.filter={b,f,l}; node=b.out; }
   // Saturation : le son est poussé dans une courbe douce (tanh), plus chaud puis franchement distordu
   { const b=dryWet(node), pre=ctx.createGain(), ws=ctx.createWaveShaper(), tone=ctx.createBiquadFilter(), post=ctx.createGain();
     const c=new Float32Array(2048); for(let i=0;i<2048;i++){ const x=i/1023.5-1; c[i]=Math.tanh(x*3)/Math.tanh(3); } ws.curve=c; ws.oversample="4x";
-    tone.type="lowpass"; tone.frequency.value=6000; node.connect(pre); pre.connect(ws); ws.connect(tone); tone.connect(post); post.connect(b.wet); fxNodes.drive={b,pre,post,tone}; node=b.out; }
+    tone.type="lowpass"; tone.frequency.value=6000; feed("drive",node,pre); pre.connect(ws); ws.connect(tone); tone.connect(post); post.connect(b.wet); fxNodes.drive={b,pre,post,tone}; node=b.out; }
   // Pompe : le son s'efface sur chaque temps puis remonte, comme un « sidechain » de musique électro, calé sur le tempo
   { const g=ctx.createGain(), depth=ctx.createGain(); g.gain.value=1; depth.gain.value=0; node.connect(g); depth.connect(g.gain); fxNodes.pump={g,depth,osc:null,per:0,rh:null}; node=g; }
   // Vibrato : la hauteur ondule (retard modulé, 100 % traité quand le dosage est au maximum)
-  { const b=dryWet(node), d=ctx.createDelay(0.05); d.delayTime.value=0.01; node.connect(d); d.connect(b.wet); const l=lfo(5.5,0,d.delayTime); fxNodes.vibrato={b,l}; node=b.out; }
+  { const b=dryWet(node), d=ctx.createDelay(0.05); d.delayTime.value=0.01; feed("vibrato",node,d); d.connect(b.wet); const l=lfo(5.5,0,d.delayTime); fxNodes.vibrato={b,l}; node=b.out; }
   // Écho : croche pointée calée sur le tempo, avec répétitions
-  { const b=dryWet(node), d=ctx.createDelay(2), fb=ctx.createGain(), f=ctx.createBiquadFilter(); f.type="lowpass"; f.frequency.value=3500; d.delayTime.value=0.45; node.connect(d); d.connect(f); f.connect(fb); fb.connect(d); f.connect(b.wet); fxNodes.delay={b,d,fb}; node=b.out; }
+  { const b=dryWet(node), d=ctx.createDelay(2), fb=ctx.createGain(), f=ctx.createBiquadFilter(); f.type="lowpass"; f.frequency.value=3500; d.delayTime.value=0.45; feed("delay",node,d); d.connect(f); f.connect(fb); fb.connect(d); f.connect(b.wet); fxNodes.delay={b,d,fb}; node=b.out; }
   // Grande réverb : salle de 5 s
-  { const b=dryWet(node), cv=ctx.createConvolver(); cv.buffer=makeImpulse(5); node.connect(cv); cv.connect(b.wet); fxNodes.reverb={b}; node=b.out; }
+  { const b=dryWet(node), cv=ctx.createConvolver(); cv.buffer=makeImpulse(5); feed("reverb",node,cv); cv.connect(b.wet); fxNodes.reverb={b}; node=b.out; }
   // Compresseur : resserre le son, plus fort et plus « collé »
-  { const b=dryWet(node), c=ctx.createDynamicsCompressor(), mk=ctx.createGain(); node.connect(c); c.connect(mk); mk.connect(b.wet); fxNodes.comp={b,c,mk}; node=b.out; }
+  { const b=dryWet(node), c=ctx.createDynamicsCompressor(), mk=ctx.createGain(); feed("comp",node,c); c.connect(mk); mk.connect(b.wet); fxNodes.comp={b,c,mk}; node=b.out; }
   node.connect(comp);
   applyFx();
 }
 function applyFx(){
   if(!fxIn) return; const t=ctx.currentTime, beat=60/tempo(), set=(p,v)=>p.setTargetAtTime(v,t,0.05);
   const a=k=>FX[k].on?FX[k].amt:0;
+  FX_LIST.forEach(([q])=>{ const on=FX[q].on&&FX[q].amt>0; if(on) fxWire(q,true); else if(q==="delay"||q==="reverb"){ clearTimeout(fxFeed[q]&&fxFeed[q].tm); if(fxFeed[q]) fxFeed[q].tm=setTimeout(()=>{ if(!(FX[q].on&&FX[q].amt>0)) fxWire(q,false); },4000); } else fxWire(q,false); });
   const dw=(b,x,maxWet=0.7)=>{ set(b.dry.gain, k==="vibrato"?1-x:1-x*0.5); set(b.wet.gain, x*maxWet); };
   let k;
   k="phaser";  { const n=fxNodes[k], x=a(k), on=x>0; set(n.b.dry.gain,on?0.8:1); set(n.b.wet.gain,on?0.8:0); set(n.fb.gain,on?0.35+x*0.3:0); n.l.forEach((l,i)=>l.o.frequency.setTargetAtTime(0.15*Math.pow(70,x)*(1+i*0.03),t,0.1)); /* 0,15 Hz (lent) à ~10 Hz (très rapide) */ }
@@ -1166,7 +1175,7 @@ function applyFx(){
         let st=ctx.currentTime+0.02; if(S.rhythmOn){ const anc=nextT-step*stepDur(); st=anc+Math.ceil((ctx.currentTime+0.02-anc)/per)*per; }
         o.start(st); n.osc=o; n.per=per; n.rh=S.rhythmOn; }
       set(n.depth.gain,x*0.45); set(n.g.gain,1-x*0.45); }
-    else { set(n.depth.gain,0); set(n.g.gain,1); } }
+    else { set(n.depth.gain,0); set(n.g.gain,1); if(n.osc){ try{n.osc.stop(t+0.1);}catch(e){} n.osc=null; } } }
   k="vibrato"; { const n=fxNodes[k], x=a(k); set(n.b.dry.gain,x>0?0:1); set(n.b.wet.gain,x>0?1:0); set(n.l.g.gain,x*0.004); }
   k="delay";   { const n=fxNodes[k], x=a(k); set(n.d.delayTime,beat*0.75); set(n.b.dry.gain,1); set(n.b.wet.gain,x*0.6); set(n.fb.gain,0.2+x*0.5); }
   k="reverb";  { const n=fxNodes[k], x=a(k); set(n.b.dry.gain,1-x*0.3); set(n.b.wet.gain,x*0.9); }
@@ -1211,7 +1220,7 @@ function fxFromCC(d1,d2){
 // ---------- Niveaux d'interface : « avancée » (tout) et « intermédiaire » ----------
 // Intermédiaire : un seul son par instrument (pas de mélange accords, cordes/arpège, mélodie),
 // les 3 instruments côte à côte, et moins de réglages techniques.
-const UI_LEVEL = localStorage.getItem("ruthichord-ui")==="inter" ? "inter" : "avance";
+const UI_LEVEL = "inter"; // fichier dédié à l'interface intermédiaire
 const INTER_HIDDEN_KNOBS=["mix","padMix"];
 function interClamp(){ if(UI_LEVEL!=="inter") return; S.p.mix=0; S.p.padMix=0; S.padType2=S.padType; if(S.melVoice==="plaque") S.melVoice=S.voice; }
 function moveInto(col, ids){ ids.forEach(id=>{ const el=$(id); if(el) col.appendChild(el); }); }
@@ -1325,6 +1334,7 @@ const cv=$("strings"), g2=cv.getContext("2d"); let glow=new Array(24).fill(0);
 const HUES=[0,25,45,60,95,140,170,195,220,255,285,320];
 function resize(){ const r=cv.getBoundingClientRect(); cv.width=r.width*devicePixelRatio; cv.height=r.height*devicePixelRatio; drawStrings(); }
 function drawStrings(){
+  if(!cv.offsetParent) return;
   const W=cv.width,H=cv.height; g2.clearRect(0,0,W,H);
   const notes=stringNotes();
   for(let i=0;i<NSTR;i++){
@@ -1566,7 +1576,7 @@ function init(){
   Object.entries(VOICINGS).forEach(([k,v])=>{ const o=document.createElement("option"); o.value=k; o.textContent=v; $("voicingSel").appendChild(o); });
   $("voicingSel").value=S.voicingType; $("voicingSel").onchange=e=>{ S.voicingType=e.target.value; S.lastV=null; if(S.held!=="boucle"){ S.curV=computeVoicing(S.chord); refreshPad(); } renderChord(); };
   $("padType").onchange=e=>{ S.padType=e.target.value; interClamp(); refreshPad(); };
-  $("uiLevel").value=UI_LEVEL; $("uiLevel").onchange=e=>{ localStorage.setItem("ruthichord-ui",e.target.value); location.reload(); };
+  $("uiLevel").value=UI_LEVEL; 
   $("padType2").onchange=e=>{ S.padType2=e.target.value; if(S.p.padMix<0.05){ S.p.padMix=0.5; $("padMixUi").value=0.5; } refreshPad(); };
   $("padMixUi").value=S.p.padMix; $("padMixUi").oninput=e=>{ S.p.padMix=+e.target.value; const k=$("k_padMix"); if(k) k.value=S.p.padMix; };
   $("padMixUi").onchange=()=>refreshPad();
