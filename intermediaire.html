@@ -314,7 +314,7 @@ const mtof = m => 440*Math.pow(2,(m-69)/12);
 // ---------- Audio ----------
 let melBus=null, recDest=null, ctx, master, comp, dry, wet, conv, harpBus, harpFilter, chordBus, drumBus, bassBus, noiseBuf;
 function initAudio(){
-  ctx = new (window.AudioContext||window.webkitAudioContext)({latencyHint:(()=>{ const q=parseFloat(new URLSearchParams(location.search).get("latence")); if(q>0) return q; return IS_ANDROID?0.2:"interactive"; /* Android : tampon long (0,1 s validé le 30/12, 0,2 s pour les rythmes riches ; Arthur n'a pas besoin de faible latence) */ })()});
+  ctx = new (window.AudioContext||window.webkitAudioContext)({latencyHint:(()=>{ const q=parseFloat(new URLSearchParams(location.search).get("latence")); if(q>0) return q; return IS_ANDROID?0.12:"interactive"; /* Android : 0,1 s validé (30/12) ; 0,2 s en v40 pour les rythmes riches ; v41 = 0,12 s maintenant que les percussions sont précalculées */ })()});
   master = ctx.createGain(); comp = ctx.createDynamicsCompressor();
   comp.connect(ctx.destination);
   // la sortie d'enregistrement n'est branchée que pendant un enregistrement (allègement)
@@ -1244,7 +1244,7 @@ function fxFromCC(d1,d2){
 // Intermédiaire : un seul son par instrument (pas de mélange accords, cordes/arpège, mélodie),
 // les 3 instruments côte à côte, et moins de réglages techniques.
 const IS_ANDROID=/Android/i.test(navigator.userAgent), LOOKAHEAD=IS_ANDROID?0.4:0.12; // avance de programmation, plus grande que le tampon audio
-const APP_VERSION="Version 40 · 30/12";
+const APP_VERSION="Version 41 · 30/12";
 const UI_LEVEL = "inter"; // fichier dédié à l'interface intermédiaire
 const INTER_HIDDEN_KNOBS=["mix","padMix"];
 function interClamp(){ if(UI_LEVEL!=="inter") return; S.p.mix=0; S.p.padMix=0; S.padType2=S.padType; if(S.melVoice==="plaque") S.melVoice=S.voice; }
