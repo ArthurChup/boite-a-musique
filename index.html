@@ -107,7 +107,7 @@
   <h1>Ruthi<span>chord</span></h1>
   <div style="color:var(--muted);max-width:460px">Branche le clavier, puis touche le bouton pour réveiller le son.</div>
   <button id="startBtn">Jouer ✨</button>
-  <div style="color:var(--muted);font-size:12px;margin-top:8px">Version 38 · 30/12 sans crépitement</div>
+  <div style="color:var(--muted);font-size:12px;margin-top:8px">Version 39 · 30/12</div>
 </div>
 
 <header>
@@ -287,8 +287,11 @@ const S = { // état
 const KNOBS = [["mix","Mélange"],["chordVol","Accords"],["harpVol","Harpe"],["tempo","Tempo"],
                ["decay","Résonance"],["reverb","Réverb"],["drumVol","Rythme"],["master","Volume"],["vib","Vibrato (joystick ↑)"],["arpSpeed","Vitesse arpège (× tempo)"],["padMix","Mélange accords"],["melVol","Volume mélodie"]];
 let ccMap = {}, padMap = {};
-function defaultMaps(){ ccMap={}; KNOBS.slice(0,8).forEach(([k],i)=>ccMap[i+1]=k); padMap={}; }
-function loadMaps(){ try{ const m=JSON.parse(localStorage.getItem("ruthichord-maps")); if(m && !Object.values(m.cc).includes("bright")){ccMap=m.cc;padMap=m.pad;return;} }catch(e){} defaultMaps(); }
+// Potards par défaut (30/12, demande d'Arthur) : 1 tempo · 2 accords · 3 harpe/arpège · 4 vitesse de l'arpège · 5 résonance · 6 réverb · 7 rythme · 8 volume
+const DEFAULT_CC={1:"tempo",2:"chordVol",3:"harpVol",4:"arpSpeed",5:"decay",6:"reverb",7:"drumVol",8:"master"};
+const OLD_DEFAULT_CC={1:"mix",2:"chordVol",3:"harpVol",4:"tempo",5:"decay",6:"reverb",7:"drumVol",8:"master"};
+function defaultMaps(){ ccMap={...DEFAULT_CC}; padMap={}; }
+function loadMaps(){ try{ const m=JSON.parse(localStorage.getItem("ruthichord-maps")); if(m && !Object.values(m.cc).includes("bright")){ if(JSON.stringify(m.cc)===JSON.stringify(OLD_DEFAULT_CC)) m.cc={...DEFAULT_CC}; ccMap=m.cc;padMap=m.pad;return;} }catch(e){} defaultMaps(); }
 function saveMaps(){ localStorage.setItem("ruthichord-maps",JSON.stringify({cc:ccMap,pad:padMap})); }
 
 function chordFromKey(n, forceOmni){
@@ -1221,7 +1224,7 @@ function fxFromCC(d1,d2){
 // ---------- Niveaux d'interface : « avancée » (tout) et « intermédiaire » ----------
 // Intermédiaire : un seul son par instrument (pas de mélange accords, cordes/arpège, mélodie),
 // les 3 instruments côte à côte, et moins de réglages techniques.
-const APP_VERSION="Version 38 · 30/12 sans crépitement";
+const APP_VERSION="Version 39 · 30/12";
 const UI_LEVEL = "inter"; // fichier dédié à l'interface intermédiaire
 const INTER_HIDDEN_KNOBS=["mix","padMix"];
 function interClamp(){ if(UI_LEVEL!=="inter") return; S.p.mix=0; S.p.padMix=0; S.padType2=S.padType; if(S.melVoice==="plaque") S.melVoice=S.voice; }
