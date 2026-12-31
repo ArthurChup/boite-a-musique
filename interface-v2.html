@@ -205,6 +205,20 @@ body.v2 #start div{color:#f3d6cf!important}
 body.v2.drawer #legacy main{grid-template-columns:minmax(0,1fr)!important}
 body.v2.drawer #legacy main>*,body.v2.drawer #legacy #rightCol{grid-column:auto!important;grid-row:auto!important}
 
+#v2 #v2var{gap:8px}#v2 #fillBtn{background:transparent;border:none;color:inherit;font-size:14px;padding:0;white-space:nowrap}
+#v2 #fillBtn.on{color:var(--or);font-weight:700}
+#v2 .lbtn{display:flex;gap:4px}
+#v2 .lbtn button{width:30px;height:30px;border-radius:50%;border:2px solid rgba(241,230,205,.6);background:transparent;color:var(--creme);font-size:13px;padding:0;display:grid;place-items:center}
+#v2 .lbtn button.on{background:var(--or);border-color:var(--or);color:var(--noyer)}
+#v2 .beats i{width:22px;height:22px}
+#v2 .chip{padding:6px 11px}
+#v2 .lbtn #exportLoop,#v2 .lbtn #recAudio{font-size:0}
+#v2 .lbtn #exportLoop::before{content:"⬇";font-size:13px}#v2 .lbtn #recAudio::before{content:"⏺";font-size:13px}#v2 .lbtn #recAudio.on::before{content:"■"}
+#v2 .name{flex:1;min-width:110px;justify-content:center}
+#v2 #mode{max-width:120px}#v2 #rhythm{max-width:125px}#v2 #variant{max-width:80px}
+#v2 #chordName{font-size:38px}
+#v2 header{gap:8px}#v2 #midi{max-width:140px}#v2 .logo{font-size:21px}
+
 body.v2 #stageBtn{display:none!important}
 </style>
 </head>
@@ -213,7 +227,7 @@ body.v2 #stageBtn{display:none!important}
   <h1>Ruthi<span>chord</span></h1>
   <div style="color:var(--muted);max-width:460px">Branche le clavier, puis touche le bouton pour réveiller le son.</div>
   <button id="startBtn">Jouer ✨</button>
-  <div style="font-size:12px;margin-top:8px">Version 42 · interface v2 · 31/12</div>
+  <div style="font-size:12px;margin-top:8px">Version 44 · interface v2 · 31/12</div>
 </div>
 
 <header>
@@ -1350,7 +1364,7 @@ function fxFromCC(d1,d2){
 // Intermédiaire : un seul son par instrument (pas de mélange accords, cordes/arpège, mélodie),
 // les 3 instruments côte à côte, et moins de réglages techniques.
 const IS_ANDROID=/Android/i.test(navigator.userAgent), LOOKAHEAD=IS_ANDROID?0.4:0.12; // avance de programmation, plus grande que le tampon audio
-const APP_VERSION="Version 42 · interface v2 · 31/12";
+const APP_VERSION="Version 44 · interface v2 · 31/12";
 const UI_LEVEL = "inter"; // fichier dédié à l'interface intermédiaire
 const INTER_HIDDEN_KNOBS=["mix","padMix"];
 function interClamp(){ if(UI_LEVEL!=="inter") return; S.p.mix=0; S.p.padMix=0; S.padType2=S.padType; if(S.melVoice==="plaque") S.melVoice=S.voice; }
@@ -1853,7 +1867,7 @@ function setupV2Ui(){
   const v=v2el("div",""); v.id="v2"; document.body.insertBefore(v,lg);
   v.innerHTML=`<header><h1 class="logo">Ruthichord</h1>
       <div class="chip" id="v2rh"><button id="rhPlay">▶</button><span id="v2rsel"></span><span id="v2bpm"></span></div>
-      <div class="chip" id="v2mode"></div><div class="chip" id="v2ton"></div>
+      <div class="chip" id="v2var"></div><div class="chip" id="v2mode"></div><div class="chip" id="v2ton"></div>
       <div class="name"><span id="v2cn"></span><span id="v2deg"></span></div>
       <span id="v2midi"></span><button class="chip" id="v2gear" title="Tous les autres réglages">⚙</button></header>
     <section class="instrs" id="v2instr"></section>
@@ -1862,7 +1876,7 @@ function setupV2Ui(){
     <aside class="right">
       <div class="card"><div class="tag"><span>Pads du MPK</span><span class="pst" id="v2pst"></span></div><div class="pads" id="v2pads"></div></div>
       <div class="card"><div class="tag"><span id="v2ktag">Potards du MPK</span><button class="kmode" id="v2kmode"></button></div><div class="knobs2" id="v2knobs"></div></div>
-      <div class="card lband"><div class="beats" id="v2beats"><i>1</i><i>2</i><i>3</i><i>4</i></div><div class="lst"><div id="v2lst"></div><div class="zlb"><i id="v2lbar"></i></div></div></div>
+      <div class="card lband"><div class="beats" id="v2beats"><i>1</i><i>2</i><i>3</i><i>4</i></div><div class="lst"><div id="v2lst"></div><div class="zlb"><i id="v2lbar"></i></div></div><div class="lbtn" id="v2lbtn"></div></div>
       <div class="card modes"><div class="tag"><span>Modes</span></div><div class="mg">
         <button class="md on" data-mode="omni"><i>🪗</i><b>Omnichord</b></button>
         <button class="md" data-mode="moog"><i>🎛️</i><b>Moog</b><small>synthé</small></button>
@@ -1870,6 +1884,9 @@ function setupV2Ui(){
     </aside>`;
   $("v2rsel").appendChild($("rhythm")); $("v2mode").appendChild($("mode")); $("v2ton").appendChild($("tonic"));
   $("v2cn").appendChild($("chordName")); $("v2cn").appendChild($("chordSub")); $("v2midi").appendChild($("midi"));
+  $("v2var").append($("variant"),$("fillBtn"));
+  { let mb=$("micBtn"); if(!mb){ mb=v2el("button","","🎤"); mb.id="micBtn"; mb.onclick=()=>{ if(typeof toggleMic==="function") toggleMic(); else toast("Micro : disponible dans l'appli de la tablette"); }; } mb.title="Micro dans la boucle"; mb.textContent="🎤";
+    $("v2lbtn").append(mb,$("exportLoop"),$("recAudio")); }
   $("rhPlay").onclick=()=>{ if(ctx) setRhythm(!S.rhythmOn); };
   $("v2gear").onclick=()=>document.body.classList.toggle("drawer");
   // instruments : les 3 colonnes de l'interface intermédiaire, telles quelles
@@ -1889,6 +1906,8 @@ function setupV2Ui(){
   v2pianoBuild(); v2pianoInput();
   setInterval(v2tick,60); v2tick();
 }
+
+function micUi(){ const b=$("micBtn"); if(b) b.classList.toggle("on",!!S.mic); }
 
 init();
 </script>
