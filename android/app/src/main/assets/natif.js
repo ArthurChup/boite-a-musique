@@ -63,7 +63,8 @@ if(SONS.length){
   fillPadSelects=function(){ fillMelSelect(); [["padType",S.padType],["padType2",S.padType2]].forEach(([id,v])=>{ const el=$(id); if(el){ groupes(el,padTypes()); el.value=v; } }); };
   fillVoiceSelects(); fillPadSelects(); document.addEventListener("change",()=>{ if(ctx) prepare(); });
   const memUi0=memUi; memUi=function(i){ memUi0(document.querySelector(`.mem[data-m="${i}"]`)?i:undefined); }; // les tuiles sont plus nombreuses que les anciens boutons de mémoire
-  const mem0=memLoad; memLoad=function(...a){ const r=mem0(...a); if(ctx) prepare(); return r; };
+  const mem0=memLoad; memLoad=function(...a){ const marche=setRhythm; setRhythm=()=>{}; let r; try{ r=mem0(...a); }finally{ setRhythm=marche; } if(ctx) prepare(); return r; };
+  // ^ rappeler une tuile ne lance ni n'arrête le rythme (demande d'Arthur, 31/12) : il change de motif s'il tourne, sinon il attend
   // mélodie : un son tenu dure tant que la touche est enfoncée
   const midi0=onMidi; onMidi=function(ev,port){ const [st,m,v]=ev.data, ty=st&0xF0, on=ty===0x90&&v>0; if(on) direct=true; try{ return midi0(ev,port); } finally { direct=false;
     if((ty===0x80||(ty===0x90&&!v))&&tenues2.has(m)) lacheNote(m); } };

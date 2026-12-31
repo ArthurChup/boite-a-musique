@@ -11,6 +11,8 @@ const menus=await p.evaluate(()=>['padType','voice','melVoice'].map(i=>[$(i).que
 ok(await p.evaluate(()=>{const a=S.padType;S.padType='v:piano';fillPadSelects();const r=$('padType').value==='v:piano';S.padType=a;fillPadSelects();return r&&$('padType').value===a&&!$('padType').textContent.includes('Frappé')}),'une ancienne tuile « Frappé » reste jouable');
 const tape=n=>p.locator('#v2presets .ps').nth(n).tap();
 for(let i=0;i<5;i++){await tape(i);const r=await p.evaluate(i=>{const m=JSON.parse(localStorage.getItem(memKey(i)));return [m.padType===S.padType&&m.voice===S.voice&&m.melVoice===S.melVoice&&m.rhythm===S.rhythm&&m.p.tempo===S.p.tempo&&S.kb==="split",!!SONS.find(s=>s.id===S.melVoice.replace(/^son_/,""))||S.melVoice in VOICES,Object.keys(m.p).length]},i);ok(r[0]&&r[1]&&r[2]>8,n0[i]+' : sons, rythme, tempo et clavier appliqués')}
+ok(!await p.evaluate(()=>S.rhythmOn),'rythme arrêté : aucune tuile ne le lance');
+await p.evaluate(()=>setRhythm(true));const suit=[];for(let i=0;i<5;i++){await tape(i);await p.waitForTimeout(150);suit.push(await p.evaluate(i=>S.rhythmOn&&S.rhythm===JSON.parse(localStorage.getItem(memKey(i))).rhythm&&(!rlen||step<=rlen(CUR())),i))}ok(suit.every(Boolean),'rythme en marche : il continue avec celui de la tuile');await p.evaluate(()=>setRhythm(false));
 ok((await p.evaluate(()=>AUDIOS.length))===0,"aucun aperçu MP3 dans l'appli");
 for(let i=0;i<4;i++){await p.locator('#v2presets .ps').last().tap();await p.waitForTimeout(500)}
 const n1=await noms(p);ok(n1.length===10&&n1[9]==="Nouveau","quatre nouvelles tuiles, « Nouveau » en dernier : "+n1.slice(5).join(', '));
