@@ -11,7 +11,7 @@ const r=await p.evaluate(async()=>{const d=ms=>new Promise(r=>setTimeout(r,ms)),
  setRhythm(true);for(const k of RHY_KEYS)for(const v in VARIANTS){pickRhythm(k);S.variant=v;S.fill=true;setChord(chordFromKey(48),48);LOTS=[];for(let i=0;i<rlen(CUR());i++)playStep(i,ctx.currentTime+.1);await 0;await 0;if(!/N1|D1/.test(LOTS.join("\n")))muets.push(k+"/"+v)}
  for(const el of document.querySelectorAll('input[type=range]')){el.value=.9;el.dispatchEvent(new Event('input',{bubbles:true}));el.dispatchEvent(new Event('change',{bubbles:true}))}
  for(const el of document.querySelectorAll('button[id]')){if(['startBtn','bankBtn','stageBtn'].includes(el.id))continue;el.click();await d(5);el.click();await d(5)}
- for(const v of VOICE_KEYS){LOTS=[];S.melVoice=v;melodyNote(72,.8);await 0;await 0;if(!/N0,2/.test(LOTS.join()))muets.push("mélodie "+v)}
+ for(const v of VOICE_KEYS){LOTS=[];S.melVoice=v;melodyNote(72,.8);await 0;await 0;if(!/N0,[26]/.test(LOTS.join()))muets.push("mélodie "+v)}
  for(const [t] of padTypes()){LOTS=[];S.padType=t;S.padSound=true;setChord(chordFromKey(50),50);await 0;await 0;if(!/N0,1/.test(LOTS.join()))muets.push("accord "+t)}
  memSave(0);S.tonic=5;memLoad(0);LOTS=[];FX_LIST.forEach(([k])=>FX[k]={on:true,amt:.5});applyFx();await 0;await 0;const fx=[16,17,18,19,20,21,22,23].filter(i=>!LOTS.join("\n").includes("S"+i+",0.5"));return {muets,fx,nan:/NaN|undefined/.test(LOTS.join())}});
 console.log('sons ou rythmes muets :',r.muets.join(', ')||'aucun','· effets non transmis :',r.fx.length,'· erreurs :',[...new Set(err)].join(' | ')||'aucune');await b.close()})()

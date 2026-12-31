@@ -36,14 +36,17 @@ const synth=window.SYNTH={ BUS:5, regle:(n,p)=>envoie("Y",n,...SY.map(k=>p[k]??(
   note:(m,g,p,de,leg)=>rec("moog",m,g,{p,de:leg?de:0}), duree:e=>{ if(e&&e.d==null) e.d=e.h!=null?Math.max(.03,ctx.currentTime-e.h):.2; } };
 const fige=p=>{ const k=JSON.stringify(p); let n=figes.get(k); if(n==null){ if(figes.size<55) n=41+figes.size; else { const [k0,n0]=figes.entries().next().value; figes.delete(k0); n=n0; } synth.regle(n,p); } else figes.delete(k); figes.set(k,n); return n; };
 // ---------- Sons enregistrés (assets/sons/, fabriqués par outils/sons.py) ----------
-const SONS=window.SONS||[], parId={}, recents=[]; let demandes="", direct=false; const tenues2=new Map(), NIVEAU={t:1.1,p:1.15,k:.55}, NACC={t:1.85,p:2.2,a:2.6}; // calés sur les sons de départ (tests/sons.cjs)
+const SONS=window.SONS||[], parId={}, recents=[]; let demandes="", direct=false; const tenues2=new Map(), NIVEAU={t:1.1,p:1.15,k:.55}, NBASSE=1.8, NACC={t:1.85,p:2.2,a:2.6}; // calés sur les sons de départ (tests/sons.cjs)
 SONS.forEach((s,i)=>{ s.i=i; parId[s.id]=s; const o={name:s.nom,son:s,parts:[],w:["sine","sine"],dec:1,att:.005,cut:12000,lv:.1}; if(s.type!=="a") VOICES["son_"+s.id]=o; if(s.type!=="k"&&!s.oct) PADS["son_"+s.id]=o; }); // percussions et basses : pas dans les accords
 if(SONS.length) VOICE_KEYS=Object.keys(VOICES);
 const veut=(...l)=>{ l.reverse().forEach(s=>{ const k=recents.indexOf(s); if(k>0) recents.splice(k,1); if(k) recents.unshift(s); }); recents.length=Math.min(recents.length,40); const cle=[...recents].map(s=>s.i).sort().join(); if(cle!==demandes){ demandes=cle; N.sons(recents.map(s=>s.i+":"+s.id).join(",")); } };
 const sonDe=k=>k&&(VOICES[k.replace("v:","")]||PADS[k]||{}).son, prepare=()=>{ if(!SONS.length) return; const l=[S.padType,S.voice,S.melVoice,S.sub,S.padType2].map(sonDe).filter(Boolean); if(l.some(s=>s.type==="a")) l.push(parId.omnichord_clavier);
   let m=[]; try{ m=(JSON.stringify(Object.values(localStorage)).match(/son_[a-z0-9_]+/g)||[]).map(sonDe).filter(Boolean); }catch(e){} veut(...new Set([...l,...m.slice(0,12)])); }; // les sons des préréglages sont prêts d'avance
 function hauteur(s,m){ if(s.type==="k") return ((Math.round(m)-48)%s.n+s.n)%s.n; m+=12*s.oct; while(m>s.haut+7) m-=12; while(m<s.bas-9) m+=12; return m; }
-const joueSon=(s,bus,m,g,dur,t,id=0)=>{ veut(s); envoie("N",groupe,bus,200+s.i,id,t,hauteur(s,m),g*s.g*NIVEAU[s.type]*force,dur,s.type==="k"?0:S.p.vib*1.2,0); };
+// Basses : sans réverbération, une seule note à la fois, arrêtée quand on lâche la touche (comme une vraie basse).
+const estBasse=s=>s.oct<=-2, derniere=[0,0];
+const joueSon=(s,bus,m,g,dur,t,id=0)=>{ veut(s); const B=estBasse(s); if(B){ if(bus===harpBus){ const k=AT==null?0:1; if(derniere[k]) envoie("R",derniere[k],t,.05); id=derniere[k]=neuf(); } bus=bus===melBus?6:bus===harpBus?7:bus; }
+  envoie("N",groupe,bus,200+s.i,id,t,hauteur(s,m),g*s.g*(B?NBASSE:NIVEAU[s.type])*force,dur,s.type==="k"?0:S.p.vib*1.2,0); };
 const dureeSon=s=>s.type==="t"?.15+S.p.decay*1.5:.3+S.p.decay*6.5;
 const QUAL={maj:0,min:1,"7":2,m7:3,maj7:4,aug:5,dim:6,add9:0,"9":2,m9:3}; // accords enregistrés ; les suspendus sont joués note à note au clavier de l'Omnichord
 function accordSon(s,level,t,notes){ const tient=(x,m,g,direct)=>{ const id=neuf(); veut(x); envoie("N",groupe,chordBus,200+x.i,id,t,direct?m:hauteur(x,m),g*x.g*NACC[x.type]*force,0,0,0); tenues.push([id,x.type==="t"?.18:.12]); };
@@ -64,9 +67,9 @@ if(SONS.length){
     if((ty===0x80||(ty===0x90&&!v))&&tenues2.has(m)) lacheNote(m); } };
   const d=document.createElement("div"); d.style.cssText="font-size:12px;opacity:.8;margin-top:14px;line-height:1.5"; d.textContent="Crédits des sons : Choir samples derived from VocalSet (Wilkins, Seetharaman, Wahl, Pardo 2018), CC BY 4.0, doi.org/10.5281/zenodo.1442513, epic-choir by thepok (voix mélangées, accordées et mises en boucle). Wurlitzer : Greg Sullivan, CC BY 3.0. Omnichord : Omni-84, Benjamin Dehli (Dehli Musikk)."; const tir=$("legacy"); if(tir) tir.appendChild(d);
 }
-function lacheNote(m){ const x=tenues2.get(m); tenues2.delete(m); envoie("R",x.id,ctx.currentTime,.15); if(x.e) x.e.d=Math.max(.05,ctx.currentTime-x.t); }
-function melodieSon(s,m,g,vel,d){ const t=maintenant(), tient=s.type==="t"&&direct&&AT==null, id=tient?neuf():0; if(tenues2.has(m)&&AT==null) lacheNote(m);
-  joueSon(s,melBus,m,g,tient?0:s.type==="t"?(d??dureeSon(s)):dureeSon(s),t,id); const e=rec("note",m,vel); if(tient) tenues2.set(m,{id,t,e}); }
+function lacheNote(m){ const x=tenues2.get(m); tenues2.delete(m); envoie("R",x.id,ctx.currentTime,x.b?.06:.15); if(x.e) x.e.d=Math.max(.05,ctx.currentTime-x.t); }
+function melodieSon(s,m,g,vel,d){ const t=maintenant(), b=estBasse(s), tient=(s.type==="t"||b)&&direct&&AT==null, id=tient?neuf():0; if(tenues2.has(m)&&AT==null) lacheNote(m); if(b&&tient) [...tenues2].forEach(([k,x])=>{ if(x.b) lacheNote(k); });
+  joueSon(s,melBus,m,g,tient?0:s.type==="t"||b?(d??dureeSon(s)):dureeSon(s),t,id); const e=rec("note",m,vel); if(tient) tenues2.set(m,{id,t,e,b}); }
 playVoice=function(v,m,vel,level,t0,bus){ if(v&&v.son){ joueSon(v.son,bus??0,m,vel*level,dureeSon(v.son),t0||maintenant()); return; }
   if(v&&v.moog!=null){ synth.joue(v.moog,bus??0,m,vel*level,.12+S.p.decay*1.2+Math.min(1.2,3*v.p.a**3),0,t0||maintenant()); return; }
   const k=Object.keys(VOICES).find(x=>VOICES[x]===v); if(!k||!(("v:"+k) in REC)) return;

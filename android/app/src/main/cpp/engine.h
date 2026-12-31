@@ -10,7 +10,7 @@
 #include "sons.h"
 namespace ruthi {
 constexpr int POOL = 80, MAX_NOTES = 64, KS = 2048, BLK = 128, NCLIP = 32, NPATCH = 64;
-enum Bus { HARP = 0, CHORD, MEL, BASS, DRUM, SYN, NBUS };
+enum Bus { HARP = 0, CHORD, MEL, BASS, DRUM, SYN, MELSEC, HARPSEC, NBUS }; // MELSEC, HARPSEC : mêmes volumes que mélodie et cordes, sans réverbération (basses)
 enum Mode { PERC = 0, HOLD = 1, GATE = 2 };
 
 struct Patch { // recette d'un son, envoyée une fois par l'écran
@@ -234,7 +234,7 @@ class Engine {
     float pk = 0; const float ks = tauK(.05f); fxPrep(n); bool tp = tapOn.load(std::memory_order_acquire); uint32_t tw = tapW.load(std::memory_order_relaxed), tr = tapR.load(std::memory_order_acquire);
     for (int i = 0; i < n; i++) {
       float g[9]; for (int j = 0; j < 9; j++) g[j] = par[j].step(ks);
-      float w = b[HARP][i] * g[P_HARP] + b[CHORD][i] * g[P_CHORD] + b[MEL][i] * g[P_MEL] + b[SYN][i], c = cl[i] * g[P_CLIPS], d = w + c + b[BASS][i] * g[P_BASS] + b[DRUM][i] * g[P_DRUM], rl, rr;
+      float w = b[HARP][i] * g[P_HARP] + b[CHORD][i] * g[P_CHORD] + b[MEL][i] * g[P_MEL] + b[SYN][i], c = cl[i] * g[P_CLIPS], d = w + c + b[BASS][i] * g[P_BASS] + b[DRUM][i] * g[P_DRUM] + b[MELSEC][i] * g[P_MEL] + b[HARPSEC][i] * g[P_HARP], rl, rr;
       room.run(w + c * .5f, rl, rr); kill += (killing ? .002f : .01f) * ((killing ? 0.f : 1.f) - kill);
       float m = g[P_MASTER] * kill, L = (d * g[P_DRY] + rl * g[P_WET]) * m, R = (d * g[P_DRY] + rr * g[P_WET]) * m;
       fxRun(L, R); if (brut) { out[2 * i] = L; out[2 * i + 1] = R; continue; } float cg = cOut.gain(std::max(std::fabs(L), std::fabs(R))); L = lim(L * cg); R = lim(R * cg);

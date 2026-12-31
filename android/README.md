@@ -22,6 +22,8 @@ Sons du moteur : 0 = en cours de réglage, 1 à 40 = gardés, 41 à 95 = copies 
 ## Sons enregistrés
 `outils/sons.py <banque> app/src/main/assets/sons` fabrique un `.son` par instrument (notes en FLAC, points de boucle) et la liste `sons.js`. Ce dossier n'est PAS dans le dépôt, car certains sons ne peuvent pas être publiés : l'APK du dépôt est donc la version 47, sans ces sons. Sans le dossier, l'appli marche avec ses sons d'origine.
 Le moteur (`cpp/sons.h`) décode en mémoire, sur un fil à part, les sons utilisés récemment (320 Mo au plus) ; une note demandée trop tôt attend la fin du chargement. Lecture FLAC : dr_flac (domaine public).
+`outils/voix.py <banque> <sortie>` prépare avant cela les voix et chœurs tenus : hauteur, niveau et timbre stabilisés après l'attaque, tenue de 6 s sans motif court ; passer `<sortie>` en troisième argument de `sons.py`.
+Les basses (décalées de deux octaves) n'ont pas de réverbération, jouent une note à la fois et s'arrêtent quand on lâche la touche.
 Essais : `tests/sons.cjs` (niveau, justesse, tenue de chaque son) et `tests/charge.cpp` (chargements pendant le jeu).
 
 ## Liaison avec le clavier (version 50)

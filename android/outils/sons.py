@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Prépare la banque de sons de l'appli : sons.py dossier-banque dossier-sortie
+"""Prépare la banque de sons de l'appli : sons.py dossier-banque dossier-sortie [dossier-voix-tenues, fait par voix.py]
 Un fichier .son par instrument (notes en FLAC, points de boucle) et sons.js (la liste).
 Certains sons ne doivent pas être publiés : la sortie (assets/sons/) n'est jamais dans le dépôt."""
 import sys, os, json, glob, struct, io, re
@@ -18,11 +18,12 @@ L = [("Omnichord", [("omnichord_accords","Omnichord, accords","a"),("omnichord_c
  ("Cris et phrases (un par touche)", [("cris_dance","Cris dance","k"),("cris_femme","Cris de femme","k"),("cris_yamaha","Cris et scratchs Yamaha","k"),("phrases_soul","Phrases soul","k"),("gospel_phrases","Phrases gospel","k")])]
 NOM = {n:i for i,n in enumerate("C C# D D# E F F# G G# A A# B".split())}; QUAL = ["maj","min","7","m7","maj7","aug","dim"]
 bo = json.load(open(B+"/boucles.json"))["boucles"]; om = json.load(open(B+"/omnichord_boucles.json"))["boucles"]
+V = sys.argv[3] if len(sys.argv) > 3 else None; bv = json.load(open(V+"/boucles.json"))["boucles"] if V else {}; bo.update(bv)
 ORDRE = "kick snare clap hat openhat rim tom conga bongo".split()
 prevus = {x[0] for _,l in L for x in l}; ignores = {"ecartes","extraits","sources","avant-boucles"}
 oublies = {d for d in os.listdir(B) if os.path.isdir(B+"/"+d)} - prevus - ignores; assert not oublies, oublies
 
-FAUX = {"voix_femme_ou_G#4"}  # trop haute de 40 à 80 centièmes : les notes voisines la remplacent
+FAUX = {"voix_femme_ou_G#4", "voix_homme_ah_C#2"}  # hauteur fausse ou instable : les notes voisines les remplacent
 def fais(a):
     cat, (idd, nom, ty, *oc) = a; sansboucle = []
     fs = sorted(glob.glob(f"{B}/{idd}/*.flac")); fs = [f for f in fs if os.path.basename(f)[:-5] not in FAUX]; assert fs, idd; z, niv, mots = [], [], []
@@ -31,7 +32,7 @@ def fais(a):
         m = re.match(r"(.+?)(?:_(\d+))?\.flac$", os.path.basename(f)); r = next((i for i,o in enumerate(ORDRE) if m[1].startswith(o)), 99); return (int(m[2] or 1), r, m[1])
       fs.sort(key=cle)
     for i, f in enumerate(fs):
-      nm = os.path.basename(f)[:-5]; x, sr = sf.read(f, dtype="float64"); assert sr == 48000 and x.ndim == 1, f; ls = le = 0
+      nm = os.path.basename(f)[:-5]; f = f"{V}/{idd}/{nm}.flac" if nm in bv else f; x, sr = sf.read(f, dtype="float64"); assert sr == 48000 and x.ndim == 1, f; ls = le = 0
       if ty == "a": m = re.match(r"([A-G]#?)(maj7|m7|maj|min|aug|dim|7)$", nm[len(idd)+1:]); note = QUAL.index(m[2])*12 + NOM[m[1]]
       elif ty == "k": note = i; mots.append(re.sub(r"_\d+$", "", nm))
       else: m = re.match(r"([A-G]#?)(-?\d)$", nm[len(idd)+1:]); note = NOM[m[1]] + 12*(int(m[2])+1)
