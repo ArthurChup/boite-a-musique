@@ -18,3 +18,8 @@ Essais : `node tests/boucles.cjs <index.html>` et `tests/voix.cpp`.
 
 `assets/moog.js` : écran, pads 1 à 4 (section), potards (1 à 6 selon la section, 7 ouverture, 8 volume), sons gardés (localStorage `ruthichord-moog`). Le son est dans `cpp/synth.h`.
 Sons du moteur : 0 = en cours de réglage, 1 à 40 = gardés, 41 à 95 = copies figées pour les boucles. Essais : `tests/synth.cpp`, `tests/moog.cjs`.
+
+## Sons enregistrés
+`outils/sons.py <banque> app/src/main/assets/sons` fabrique un `.son` par instrument (notes en FLAC, points de boucle) et la liste `sons.js`. Ce dossier n'est PAS dans le dépôt, car certains sons ne peuvent pas être publiés : l'APK du dépôt est donc la version 47, sans ces sons. Sans le dossier, l'appli marche avec ses sons d'origine.
+Le moteur (`cpp/sons.h`) décode en mémoire, sur un fil à part, les sons utilisés récemment (320 Mo au plus) ; une note demandée trop tôt attend la fin du chargement. Lecture FLAC : dr_flac (domaine public).
+Essais : `tests/sons.cjs` (niveau, justesse, tenue de chaque son) et `tests/charge.cpp` (chargements pendant le jeu).

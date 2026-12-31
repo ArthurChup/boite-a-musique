@@ -1399,7 +1399,7 @@ function fxFromCC(d1,d2){
 // Intermédiaire : un seul son par instrument (pas de mélange accords, cordes/arpège, mélodie),
 // les 3 instruments côte à côte, et moins de réglages techniques.
 const IS_ANDROID=/Android/i.test(navigator.userAgent), LOOKAHEAD=0.2; // avance de programmation, plus grande que le tampon audio
-const APP_VERSION="Appli · version 47";
+const APP_VERSION="Appli · version 48";
 const UI_LEVEL = "inter"; // fichier dédié à l'interface intermédiaire
 const INTER_HIDDEN_KNOBS=["mix","padMix"];
 function interClamp(){ if(UI_LEVEL!=="inter") return; S.p.mix=0; S.p.padMix=0; S.padType2=S.padType; if(S.melVoice==="plaque") S.melVoice=S.voice; }
@@ -2140,7 +2140,7 @@ function avancer(){ const fin=ctx.currentTime+AVANCE;
 function rejouer({t:x,e,l,neuf,doigts}){ const t=Math.max(depart+x,ctx.currentTime); if(neuf){ couches().forEach(k=>lacheCouche(k,t)); return; } if(doigts){ H.a(t,1,finDoigts); return; }
   const g=gainDe(l); if((!g&&e.type!=="release")||(VU.get(e)??-9)>t-.05) return; // déjà entendu en le jouant
   if(l===L.dub&&((l.ouvert&&(e.type==="chord"||e.type==="release"))||(e.type==="arp"&&ARP.on&&(aMoi()||suit())))) return; // les doigts ou l'arpège le jouent encore
-  L.replaying=true; try{ H.a(t,g||1,()=>withSnap(e.s,()=>{ if(e.type==="chord"){ accorde(l,e,t); } else if(e.type==="release"||e.type==="stop") lacheCouche(l,t); else if(e.type==="pluck") pluck(e.a,e.b); else if(e.type==="arp") playBoth(e.a,e.b,t); else if(e.type==="note") melodyNote(e.a,e.b); else if(e.type==="moog"&&H.synthe) H.synthe(e,Math.max(.03,Math.min(e.d??9,L.len-e.t))); })); if(e.type==="chord"&&l===guide) mene(l); } finally { L.replaying=false; } }
+  L.replaying=true; try{ H.a(t,g||1,()=>withSnap(e.s,()=>{ if(e.type==="chord"){ accorde(l,e,t); } else if(e.type==="release"||e.type==="stop") lacheCouche(l,t); else if(e.type==="pluck") pluck(e.a,e.b); else if(e.type==="arp") playBoth(e.a,e.b,t); else if(e.type==="note") melodyNote(e.a,e.b,Math.max(.05,Math.min(e.d??.8,L.len-e.t))); else if(e.type==="moog"&&H.synthe) H.synthe(e,Math.max(.03,Math.min(e.d??9,L.len-e.t))); })); if(e.type==="chord"&&l===guide) mene(l); } finally { L.replaying=false; } }
 loopStart=function(){ if(!ctx||!pleines().length) return; if(L.state==="dub") dubCommit(); lancer(ctx.currentTime+.05); };
 loopHalt=function(garde){ clearInterval(horloge); horloge=null; file=[]; if(V) V.arrete(); if(ctx) couches().forEach(l=>lacheCouche(l,ctx.currentTime)); if(!garde) coupeMoi=false; if(S.held==="boucle"){ S.held=null; renderChord(); } };
 loopClear=function(){ annuleCompte(); loopHalt(); if(V) chantees().forEach(l=>V.rend(l.clip)); L.state="idle"; L.events=[]; L.base=[]; L.layers=[]; L.dub=null; guide=null; loopUi(); };
@@ -2176,7 +2176,7 @@ function nomDe(l){ const ty=JOUE.filter(t=>l.some(e=>e.type===t)); if(!ty.length
 window.loopNb=()=>pleines().length;
 window.loopLayers=function(){ return pleines().map((l,i)=>{ const ev=ordre([...l]), blocs=[];
   ev.forEach((e,k)=>{ if(e.type==="chord"){ const f=ev.slice(k+1).find(x=>x.type==="chord"||x.type==="release"||x.type==="stop"); blocs.push({t:e.t,d:(f?f.t:L.len)-e.t,type:"accord",label:chordSymbol(e.a)}); }
-    else if(e.type==="moog") blocs.push({t:e.t,d:Math.min(e.d??.25,L.len-e.t),type:"note",note:e.a}); else if(e.type==="arp") blocs.push({t:e.t,d:Math.min(.12,L.len-e.t),type:"corde",note:e.a}); else if(e.type==="note"||e.type==="pluck") blocs.push({t:e.t,d:Math.min(.25,L.len-e.t),type:e.type==="note"?"note":"corde",note:e.a}); });
+    else if(e.type==="moog") blocs.push({t:e.t,d:Math.min(e.d??.25,L.len-e.t),type:"note",note:e.a}); else if(e.type==="arp") blocs.push({t:e.t,d:Math.min(.12,L.len-e.t),type:"corde",note:e.a}); else if(e.type==="note"||e.type==="pluck") blocs.push({t:e.t,d:Math.min(e.d??.25,L.len-e.t),type:e.type==="note"?"note":"corde",note:e.a}); });
   let voix=null; if(l.clip!=null){ if(!l.onde||attente) l.onde=V.onde(l.clip,120); voix={t:l.decal||0,d:l.duree||L.len,onde:l.onde}; }
   return {i,...nomDe(l),blocs,voix,muet:!!l.mute,solo:!!l.solo,vol:l.vol??1}; }); };
 function appliquer(){ if(V) chantees().forEach(l=>V.gain(l.clip,gainDe(l))); couches().forEach(l=>{ if(!gainDe(l)) lacheCouche(l,ctx.currentTime); }); refaire(); }
@@ -2241,6 +2241,7 @@ if(!window.Natif) installeBoucle();
 #v2.moogmode .pad.kill{box-shadow:0 0 0 2px rgba(241,230,205,.4) inset,0 4px 0 #160203}
 #v2.moogmode .bk{background:linear-gradient(180deg,#74161a,#2b0506)}
 </style>
+<script src="sons/sons.js"></script>
 <script src="natif.js"></script>
 <script src="moog.js"></script>
 </body>

@@ -5,6 +5,7 @@
 //  S réglage,valeur       A t (repère des temps)         F groupe,t (oublier la suite)   K (tout couper)
 //  C clip,t,gain,début    X clip,t (‑1 = tous)    V clip,gain (volume d'une voix qui joue)
 //  Y son,19 réglages du synthé (ordre : enum SP de synth.h) ; ces sons se jouent avec N, recette = 100 + son
+//  N avec recette = 200 + n° : son enregistré (note = hauteur, ou n° du son pour les percussions, ou n° de l'accord) ; durée 0 = jusqu'au relâchement
 #pragma once
 #include <cstdlib>
 #include "engine.h"

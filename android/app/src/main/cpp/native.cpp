@@ -79,9 +79,15 @@ struct Wav { std::thread th; std::atomic<bool> run{false}; FILE* f = nullptr; ui
 static Wav& wav = *new Wav;
 
 #define J(R, N) extern "C" JNIEXPORT R JNICALL Java_app_ruthichord_Moteur_##N
+static AAssetManager* fichiers = nullptr;
 J(jboolean, charger)(JNIEnv* e, jclass, jobject am) {
-  static bool fait = false; if (fait) return true; AAsset* a = AAssetManager_open(AAssetManager_fromJava(e, am), "banque.bin", AASSET_MODE_BUFFER); if (!a) return false;
+  static bool fait = false; if (fait) return true; fichiers = AAssetManager_fromJava(e, e->NewGlobalRef(am)); AAsset* a = AAssetManager_open(AAssetManager_fromJava(e, am), "banque.bin", AASSET_MODE_BUFFER); if (!a) return false;
   fait = banque((const uint8_t*)AAsset_getBuffer(a), (size_t)AAsset_getLength(a), eng()); AAsset_close(a); return fait; }
+// Sons enregistrés : « n°:nom,n°:nom… », le plus utile d'abord. Le chargement se fait sur un fil à part.
+J(void, sons)(JNIEnv* e, jclass, jstring s) {
+  const char* c = e->GetStringUTFChars(s, nullptr); if (!c) return; std::vector<std::pair<int, std::string>> l; std::string t = c, x; e->ReleaseStringUTFChars(s, c);
+  for (size_t i = 0; i <= t.size(); i++) if (i == t.size() || t[i] == ',') { size_t d = x.find(':'); if (d != std::string::npos) l.push_back({std::atoi(x.c_str()), x.substr(d + 1)}); x.clear(); } else x += t[i];
+  eng().sons.veut(std::move(l), [](const std::string& n) -> Inst* { AAsset* a = fichiers ? AAssetManager_open(fichiers, ("sons/" + n + ".son").c_str(), AASSET_MODE_BUFFER) : nullptr; if (!a) return nullptr; const void* b = AAsset_getBuffer(a); Inst* p = b ? lireSon((const uint8_t*)b, (size_t)AAsset_getLength64(a)) : nullptr; AAsset_close(a); return p; }); }
 J(jstring, demarrer)(JNIEnv* e, jclass, jint dev) { { std::lock_guard<std::mutex> l(out.m); out.device = dev; } return e->NewStringUTF(out.start().c_str()); }
 J(void, arreter)(JNIEnv*, jclass) { out.stop(); }
 J(void, lot)(JNIEnv* e, jclass, jstring s) { const char* c = e->GetStringUTFChars(s, nullptr); if (c) { ordres(c, eng()); e->ReleaseStringUTFChars(s, c); } }
@@ -96,5 +102,5 @@ J(jboolean, wavDebut)(JNIEnv* e, jclass, jstring p) { const char* c = e->GetStri
 J(jboolean, wavFin)(JNIEnv*, jclass) { return wav.stop(); }
 J(jstring, etat)(JNIEnv* e, jclass) {
   auto& g = eng(); char b[500]; double lat = out.latence() * 1000; int burst = 0; { std::lock_guard<std::mutex> l(out.m); if (out.s) burst = out.s->getFramesPerBurst(); }
-  snprintf(b, sizeof b, "{\"lat\":%.1f,\"cuts\":%d,\"grows\":%d,\"reserve\":%.1f,\"bloc\":%d,\"load\":%.3f,\"loadMax\":%.3f,\"notes\":%d,\"perdus\":%d,\"mic\":%.3f,\"peak\":%.3f}", lat, out.cuts.load(), out.grows.load(), out.buffer / 48.0, burst, out.load.load(), out.loadMax.load(), g.notes.load(), g.dropped.load(), g.micLevel.load(), g.peak.load());
+  snprintf(b, sizeof b, "{\"lat\":%.1f,\"cuts\":%d,\"grows\":%d,\"reserve\":%.1f,\"bloc\":%d,\"load\":%.3f,\"loadMax\":%.3f,\"notes\":%d,\"perdus\":%d,\"sons\":%d,\"memSons\":%d,\"mic\":%.3f,\"peak\":%.3f}", lat, out.cuts.load(), out.grows.load(), out.buffer / 48.0, burst, out.load.load(), out.loadMax.load(), g.notes.load(), g.dropped.load(), g.sons.prets.load(), (int)(g.sons.memoire.load() >> 20), g.micLevel.load(), g.peak.load());
   return e->NewStringUTF(b); }

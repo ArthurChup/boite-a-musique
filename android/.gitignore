@@ -3,3 +3,5 @@ build/
 .cxx/
 local.properties
 *.jks
+# sons dont certains ne doivent pas être publiés : fabriqués par outils/sons.py
+app/src/main/assets/sons/

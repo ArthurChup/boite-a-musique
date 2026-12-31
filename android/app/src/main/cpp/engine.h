@@ -7,6 +7,7 @@
 #include <memory>
 #include <mutex>
 #include "synth.h"
+#include "sons.h"
 namespace ruthi {
 constexpr int POOL = 80, MAX_NOTES = 64, KS = 2048, BLK = 128, NCLIP = 32, NPATCH = 64;
 enum Bus { HARP = 0, CHORD, MEL, BASS, DRUM, SYN, NBUS };
@@ -38,7 +39,7 @@ struct Clip { std::vector<float> b; std::atomic<int> avail{0}; double from = -1;
 class Engine {
  public:
   std::atomic<double> clock{0}; std::atomic<int> notes{0}; std::atomic<float> peak{0}; std::atomic<int> dropped{0}; bool brut = false; // brut : sans compresseur final (tests)
-  std::array<Patch, NPATCH> patch; std::array<SynthPatch, NSYN> syn;
+  std::array<Patch, NPATCH> patch; std::array<SynthPatch, NSYN> syn; Sons sons;
   Engine() : room(1.f, 2.2f, .55f, .21f), hall(1.9f, 4.4f, .5f, .375f), pool(POOL), mic(1 << 22), dl(SR * 2 + 8) {
     const float d[12] = {.3f, .15f, .5f, .3f, .3f, .8f, .5f, .5f, 1, .53f, 2.1f, 0}; for (int i = 0; i < 12; i++) par[i].jump(d[i]);
     for (auto& c : fbL) c.fill(0); for (auto& c : fbR) c.fill(0); mast.jump(.5f);
@@ -106,7 +107,7 @@ class Engine {
   }
 
  private:
-  Reverb room, hall; std::vector<Voice> pool; std::array<SynthVoice, SPOOL> sv; std::vector<float> mic; std::array<Clip, NCLIP> clips; Rng rng; uint32_t age = 0; int64_t pos = 0;
+  Reverb room, hall; std::vector<Voice> pool; std::array<SynthVoice, SPOOL> sv; std::array<SonVoix, SMPOOL> sm; std::vector<float> mic; std::array<Clip, NCLIP> clips; Rng rng; uint32_t age = 0; int64_t pos = 0;
   std::array<Ev, 4096> q; std::atomic<uint32_t> head{0}, tail{0}; std::mutex prod; std::array<Ev, 2048> pend; int nPend = 0;
   std::array<Smooth, 16> par; std::array<Smooth, 8> fx; Smooth mast; float kill = 1; bool killing = false;
   std::vector<int16_t> bank; std::vector<std::array<int, 2>> index;
@@ -132,7 +133,7 @@ class Engine {
   void apply(const Ev& e) {
     switch (e.k) {
       case Ev::NOTE: killing = false; start(e); break;
-      case Ev::REL: for (auto& v : pool) if (v.on && v.id == e.id && !v.rel) { v.rel = true; v.relK = std::exp(-1.f / (std::max(e.dur, .002f) * SR)); } if (e.id) for (auto& v : sv) if (v.on && v.id == e.id) v.rel = true; break;
+      case Ev::REL: for (auto& v : pool) if (v.on && v.id == e.id && !v.rel) { v.rel = true; v.relK = std::exp(-1.f / (std::max(e.dur, .002f) * SR)); } if (e.id) for (auto& v : sm) if (v.on && v.id == e.id) v.lache(e.dur); if (e.id) for (auto& v : sv) if (v.on && v.id == e.id) v.rel = true; break;
       case Ev::GLIDE: for (auto& v : pool) if (v.on && v.id == e.id) { v.incTo = midiHz(e.m) / SR; v.gl = std::pow(v.incTo / (v.inc * v.drop), 1.f / (.09f * SR)); v.inc *= v.drop; v.drop = 1; v.nGate = v.n + (int)(e.dur * SR); v.rel = false; v.env = 1; v.aux = .8f; v.auxK = 0; } if (e.id) for (auto& v : sv) if (v.on && v.id == e.id) v.go(syn[v.slot], e.m); break;
       case Ev::SMP: killing = false; if (e.a >= 0 && e.a < (int)index.size()) { hits[hi] = {e.a, 0, e.bus, e.g, e.m > 0 ? e.m : 1}; hi = (hi + 1) % (int)hits.size(); } break;
       case Ev::PARAM: if (e.a < 16) { if (e.a == P_BEAT || e.a == P_BAR || e.a == P_ANCHOR) { if (e.a == P_ANCHOR) anchor = e.t; else par[e.a].jump(e.g); } else par[e.a].set(e.g); } else if (e.a < 24) fx[e.a - 16].set(e.g); break;
@@ -148,7 +149,13 @@ class Engine {
     if (live >= SVOICES && old) old->fadeK = std::exp(-1.f / (.004f * SR)); if (!v) { for (auto& x : sv) if (!v || x.age < v->age) v = &x; }
     v->slot = e.a - SYN0; v->id = e.id; v->bus = e.bus; v->age = ++age; v->start(syn[v->slot], e.m, e.vib, e.g, e.dur, rng.s ^ age * 2654435761u);
   }
+  void startSon(const Ev& e) {
+    int k = e.a - SMP0, live = 0; SonVoix *v = nullptr, *old = nullptr; for (auto& x : sm) { if (!x.on) { if (!v) v = &x; } else if (x.fadeK == 0) { live++; if (!old || (x.rel && !old->rel) || (x.rel == old->rel && x.age < old->age)) old = &x; } }
+    if (live >= SMVOICES && old) old->fadeK = std::exp(-1.f / (.004f * SR)); if (!v) { for (auto& x : sm) if (!v || x.age < v->age) v = &x; sons.usages[v->k]--; }
+    sons.usages[k]++; v->id = e.id; v->bus = e.bus; v->age = ++age; v->start(k, e.m, e.g, e.dur, e.vib);
+  }
   void start(const Ev& e) {
+    if (e.a >= SMP0 && e.a < SMP0 + NINST) return startSon(e);
     if (e.a >= SYN0 && e.a < SYN0 + NSYN) return startSyn(e);
     if (e.a < 0 || e.a >= NPATCH || !(patch[e.a].nosc || patch[e.a].ksT > 0)) return; const Patch& p = patch[e.a];
     int live = 0; Voice *v = nullptr, *old = nullptr;
@@ -218,6 +225,7 @@ class Engine {
     float b[NBUS][BLK] = {}, cl[BLK] = {}; int act = 0;
     for (auto& v : pool) if (v.on) { act++; voice(v, b[v.bus], n); }
     for (auto& v : sv) if (v.on) { act++; const auto& p = syn[v.slot]; v.run(p, b[v.bus], n); }
+    for (auto& v : sm) if (v.on) { act++; if (!v.run(sons, b[v.bus], n)) { v.on = false; sons.usages[v.k]--; } }
     notes.store(act, std::memory_order_relaxed);
     for (auto& h : hits) if (h.s >= 0) { auto [o, len] = index[h.s]; const int16_t* s = &bank[o]; int m = std::min(n, len - h.p); for (int i = 0; i < m; i++) b[h.bus][i] += s[h.p + i] * h.g * (1.f / 32768.f); h.p += m; if (h.p >= len) h.s = -1; }
     for (auto& c : plays) if (c.c >= 0) { auto& k = clips[c.c]; int av = k.avail.load(std::memory_order_acquire);
@@ -233,7 +241,7 @@ class Engine {
       out[2 * i] = L; out[2 * i + 1] = R; pk = std::max(pk, std::max(std::fabs(L), std::fabs(R)));
       if (tp && tw - tr + 2 <= tap.size()) { tap[tw++ & (tap.size() - 1)] = L; tap[tw++ & (tap.size() - 1)] = R; }
     }
-    tapW.store(tw, std::memory_order_release); if (killing && kill < 1e-3f) { for (auto& v : pool) v.on = false; for (auto& v : sv) v.on = false; for (auto& h : hits) h.s = -1; for (auto& p : plays) p.c = -1; killing = false; kill = 0; }
+    tapW.store(tw, std::memory_order_release); if (killing && kill < 1e-3f) { for (auto& v : pool) v.on = false; for (auto& v : sv) v.on = false; for (auto& v : sm) if (v.on) { v.on = false; sons.usages[v.k]--; } for (auto& h : hits) h.s = -1; for (auto& p : plays) p.c = -1; killing = false; kill = 0; }
     peak.store(std::max(pk, peak.load() * .97f));
   }
   static float lim(float x) { float a = std::fabs(x); if (a <= .85f) return x; float y = .85f + .15f * std::tanh((a - .85f) / .15f); return x < 0 ? -y : y; }

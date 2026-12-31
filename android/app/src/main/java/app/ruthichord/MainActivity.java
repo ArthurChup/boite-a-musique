@@ -129,6 +129,7 @@ public class MainActivity extends Activity {
     // ---------- Ce que l'écran peut demander ----------
     private final class Pont {
         @JavascriptInterface public void lot(String s) { Moteur.lot(s); }
+        @JavascriptInterface public void sons(String l) { Moteur.sons(l); }
         @JavascriptInterface public double temps() { return Moteur.temps(); }
         @JavascriptInterface public String etat() { return Moteur.etat(); }
         @JavascriptInterface public String midiNoms() { return noms(); }
