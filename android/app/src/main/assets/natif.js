@@ -142,18 +142,26 @@ if(window.setKb) setKb("split"); // à l'ouverture : accords à gauche, mélodie
 // On relit les réglages en cours du clavier (mémoire temporaire, programme 0) et on ne change que les pads : canal 10, notes 36 à 51.
 // Les quatre programmes enregistrés dans le clavier ne sont jamais touchés ; éteindre le clavier efface ce réglage.
 // Message de 117 octets : 0-7 en-tête, 8 canal des pads, 9 canal des touches, 27-90 les 16 pads (note, programme, CC, bascule).
-let padsRegles=false, essais=0, attend=null; const hexa=l=>l.map(x=>x.toString(16).padStart(2,"0")).join(""), DEMANDE="f047002666000100f7";
+let padsRegles=false, ecrits=0, ping=0, manques=0, repos=0, essais=0, attend=null; const hexa=l=>l.map(x=>x.toString(16).padStart(2,"0")).join(""), DEMANDE="f047002666000100f7";
 const pretMpk=m=>m[8]===9&&Array.from({length:16},(_,i)=>27+4*i).every((p,i)=>m[p]===36+i&&m[p+1]===i&&m[p+3]===0);
-function regleMpk(){ if(!N.midiEnvoie) return; padsRegles=false; essais=0; clearTimeout(attend); (function demande(){ if(padsRegles||essais++>=4) return; N.midiEnvoie(DEMANDE); attend=setTimeout(demande,900); })(); }
+function regleMpk(){ if(!N.midiEnvoie) return; padsRegles=false; essais=ecrits=0; clearTimeout(attend); (function demande(){ if(padsRegles||essais++>=4) return; N.midiEnvoie(DEMANDE); attend=setTimeout(demande,900); })(); }
 window.midiPret=()=>{ if(ctx) regleMpk(); };
 window.midiLong=h=>{ const m=(h.match(/../g)||[]).map(x=>parseInt(x,16)); if(m.length!==117||!h.startsWith("f047002667006d00")||m[116]!==0xF7) return;
+  if(ping){ ping=0; if(manques){ manques=0; toast("MPK de nouveau connecté"); } }
   if(pretMpk(m)){ clearTimeout(attend); if(!padsRegles){ padsRegles=true; v2padsOk=true; } return; }
   if(m[9]===9) return; // touches et pads sur le même canal : on ne pourrait pas les distinguer
+  if(ecrits++>=2) return; // on n'insiste pas : les pads restent utilisables avec PROG CHANGE
   m[4]=0x64; m[8]=9; for(let i=0;i<16;i++){ const p=27+4*i; m[p]=36+i; m[p+1]=i; m[p+3]=0; } N.midiEnvoie(hexa(m)); setTimeout(()=>{ if(!padsRegles) N.midiEnvoie(DEMANDE); },150); };
 window.midiNom=n=>{ const e=$("midi"); if(e) e.textContent=n?"MIDI : "+n+" ✓":"MIDI : aucun clavier branché"; };
+// Garde : si le clavier est muet depuis 8 s, on lui demande s'il est là ; sans réponse deux fois de suite, on rouvre la liaison.
+const etatMidi=()=>N.midiEtat?N.midiEtat().split(",").map(Number):[0,-1,0,0]; // messages reçus, ms depuis le dernier, reprises, appareils ouverts
+setInterval(()=>{ if(!ctx||!N.midiEtat||document.hidden) return; const [,age,,app]=etatMidi(); if(!app||!padsRegles&&!manques||(age>=0&&age<8000)){ if(age>=0&&age<8000) ping=manques=0; return; } if(repos-->0) return;
+  if(!ping){ ping=1; N.midiEnvoie(DEMANDE); return; }
+  if(++ping<4) { N.midiEnvoie(DEMANDE); return; }
+  ping=0; manques++; repos=Math.min(20,3*manques); if(manques===1) toast("MPK muet : je rétablis la liaison"); if(manques===3) toast("MPK toujours muet : débranche-le et rebranche-le"); if(manques<=5) N.midiRouvre(); },1000);
 window.midiRecu=(a,b,c,n)=>{ if(padsRegles&&(a&15)===9){ const t=a&0xF0; if(t===0x90&&c>0&&b>=36&&b<52) onMidi({data:[0xC0,b-36,0]},n); else if(t===0xC0) onMidi({data:[a,b,c]},n); return; } onMidi({data:[a,b,c]},n); };
 // ---------- Mise en route ----------
 window.appliEnPause=()=>{ if(ctx) stopAll(); };
 window.appliEtat=()=>JSON.parse(N.etat());
-const etatEl=document.getElementById("midi"); if(etatEl) etatEl.addEventListener("click",()=>{ const e=appliEtat(); toast(`Coupures ${e.cuts} · réserve ${Math.round(e.reserve)} ms · retard ${Math.round(e.lat)} ms · travail ${Math.round(e.load*100)} %`); clearTimeout(toastT); toastT=setTimeout(()=>$("toast").style.opacity=0,5000); });
+const etatEl=document.getElementById("midi"); if(etatEl) etatEl.addEventListener("click",()=>{ const e=appliEtat(); toast(`Coupures ${e.cuts} · réserve ${Math.round(e.reserve)} ms · retard ${Math.round(e.lat)} ms · travail ${Math.round(e.load*100)} % · MPK : ${etatMidi()[0]} messages, dernier il y a ${etatMidi()[1]<0?"—":Math.round(etatMidi()[1]/1000)+" s"}, ${etatMidi()[2]} reprise(s)`); clearTimeout(toastT); toastT=setTimeout(()=>$("toast").style.opacity=0,5000); });
 })();

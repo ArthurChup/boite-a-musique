@@ -24,5 +24,9 @@ Sons du moteur : 0 = en cours de réglage, 1 à 40 = gardés, 41 à 95 = copies 
 Le moteur (`cpp/sons.h`) décode en mémoire, sur un fil à part, les sons utilisés récemment (320 Mo au plus) ; une note demandée trop tôt attend la fin du chargement. Lecture FLAC : dr_flac (domaine public).
 Essais : `tests/sons.cjs` (niveau, justesse, tenue de chaque son) et `tests/charge.cpp` (chargements pendant le jeu).
 
+## Liaison avec le clavier (version 50)
+
+`MainActivity` garde une référence sur chaque port de réception (`depuisClavier`) : un port non référencé peut être fermé par le ramasse-miettes d'Android, et le clavier devient muet. En plus, `natif.js` interroge le MPK après 8 s de silence ; s'il ne répond pas, la liaison est fermée puis rouverte (`midiRouvre`). Toucher « MIDI : … » affiche le nombre de messages reçus et de reprises.
+
 ## Pads du MPK Mini MK2
 Au branchement et à l'ouverture, l'appli relit le programme en mémoire temporaire du clavier et n'y change que les pads (canal 10, notes 36 à 51), pour les distinguer des touches. Les quatre programmes enregistrés dans le clavier ne sont pas modifiés. Voir `natif.js`, essai : `tests/mpk.cjs`.

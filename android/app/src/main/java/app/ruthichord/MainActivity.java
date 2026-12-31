@@ -45,6 +45,8 @@ public class MainActivity extends Activity {
     private final Handler ui = new Handler(Looper.getMainLooper());
     private final Map<Integer, MidiDevice> ouverts = new HashMap<>();
     private final Map<Integer, MidiInputPort> versClavier = new HashMap<>(); // pour régler le MPK (fil de l'écran)
+    private final Map<Integer, java.util.List<MidiOutputPort>> depuisClavier = new HashMap<>(); // gardés ouverts tant que le clavier est là
+    private volatile int midiRecus = 0, midiReprises = 0; private volatile long midiDernier = 0;
     private volatile int entree = 0;
     private volatile boolean micro = false;
     private volatile String fichier = null;
@@ -73,7 +75,7 @@ public class MainActivity extends Activity {
         if (midi != null) {
             midi.registerDeviceCallback(new MidiManager.DeviceCallback() {
                 @Override public void onDeviceAdded(MidiDeviceInfo i) { ouvrirMidi(i); }
-                @Override public void onDeviceRemoved(MidiDeviceInfo i) { ouverts.remove(i.getId()); versClavier.remove(i.getId()); js("midiNom", JSONObject.quote(noms())); }
+                @Override public void onDeviceRemoved(MidiDeviceInfo i) { fermerMidi(i.getId()); js("midiNom", JSONObject.quote(noms())); }
             }, ui);
             for (MidiDeviceInfo i : midi.getDevices()) ouvrirMidi(i);
         }
@@ -98,14 +100,25 @@ public class MainActivity extends Activity {
         if (i.getOutputPortCount() == 0 || ouverts.containsKey(i.getId())) return;
         midi.openDevice(i, d -> {
             if (d == null) return;
-            ouverts.put(i.getId(), d);
+            if (ouverts.containsKey(i.getId())) { try { d.close(); } catch (java.io.IOException e) { } return; } // déjà ouvert entre-temps
+            ouverts.put(i.getId(), d); java.util.List<MidiOutputPort> l = new java.util.ArrayList<>(); depuisClavier.put(i.getId(), l);
             for (int p = 0; p < i.getOutputPortCount(); p++) {
                 MidiOutputPort port = d.openOutputPort(p);
-                if (port != null) port.connect(new Lecteur(JSONObject.quote(nomMidi(i))));
+                if (port != null) { l.add(port); port.connect(new Lecteur(JSONObject.quote(nomMidi(i)))); }
             }
             if (i.getInputPortCount() > 0) { MidiInputPort v = d.openInputPort(0); if (v != null) versClavier.put(i.getId(), v); }
             js("midiNom", JSONObject.quote(noms())); js("midiPret", JSONObject.quote(nomMidi(i)));
         }, ui);
+    }
+    private void fermerMidi(int id) {
+        java.util.List<MidiOutputPort> l = depuisClavier.remove(id); if (l != null) for (MidiOutputPort p : l) try { p.close(); } catch (java.io.IOException e) { }
+        MidiInputPort v = versClavier.remove(id); if (v != null) try { v.close(); } catch (java.io.IOException e) { }
+        MidiDevice d = ouverts.remove(id); if (d != null) try { d.close(); } catch (java.io.IOException e) { }
+    }
+    // Le clavier ne répond plus : on referme et on rouvre la liaison, comme si on le rebranchait.
+    private void rouvrirMidi() {
+        if (midi == null) return; midiReprises++; for (Integer id : new java.util.ArrayList<>(ouverts.keySet())) fermerMidi(id);
+        ui.postDelayed(() -> { for (MidiDeviceInfo i : midi.getDevices()) ouvrirMidi(i); }, 300);
     }
     private static String nomMidi(MidiDeviceInfo i) {
         String n = i.getProperties().getString(MidiDeviceInfo.PROPERTY_NAME);
@@ -116,6 +129,7 @@ public class MainActivity extends Activity {
         private final String nom; Lecteur(String n) { nom = n; }
         private int st = 0, d1 = -1; private StringBuilder sx = null; // message long (réglages du clavier)
         @Override public void onSend(byte[] m, int off, int n, long ts) {
+            midiRecus++; midiDernier = android.os.SystemClock.elapsedRealtime();
             for (int k = off; k < off + n; k++) {
                 int x = m[k] & 0xFF;
                 if (x >= 0xF8) continue;               // horloge
@@ -141,6 +155,8 @@ public class MainActivity extends Activity {
             byte[] b = new byte[hexa.length() / 2]; for (int k = 0; k < b.length; k++) b[k] = (byte) Integer.parseInt(hexa.substring(2 * k, 2 * k + 2), 16);
             ui.post(() -> { for (MidiInputPort p : versClavier.values()) try { p.send(b, 0, b.length); } catch (java.io.IOException e) { /* clavier débranché */ } });
         }
+        @JavascriptInterface public void midiRouvre() { ui.post(MainActivity.this::rouvrirMidi); }
+        @JavascriptInterface public String midiEtat() { return midiRecus + "," + (midiDernier == 0 ? -1 : android.os.SystemClock.elapsedRealtime() - midiDernier) + "," + midiReprises + "," + ouverts.size(); }
         @JavascriptInterface public String midiNoms() { return noms(); }
         @JavascriptInterface public float clipPrend(int c, double t, double n, double a, double b) { return Moteur.clipPrend(c, t, n, a, b); }
         @JavascriptInterface public void clipFin(int c) { Moteur.clipFin(c); }
