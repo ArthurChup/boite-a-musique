@@ -108,7 +108,7 @@ body.v2 #legacy{display:none}
 body.v2.drawer #legacy{display:block;position:fixed;inset:0 0 0 auto;width:min(760px,92vw);overflow:auto;z-index:8;background:#1d1a24;color:#f4ecdf;padding:12px;box-shadow:-10px 0 30px rgba(0,0,0,.5)}
 body.v2.drawer #legacy main{display:grid!important;padding:0}
 body.v2 #legacy .drawClose{position:sticky;top:0;float:right;z-index:2;background:var(--or);color:var(--noyer);border:none;font-weight:700}
-#v2{display:grid;grid-template-columns:1fr 26vw;grid-template-rows:auto auto auto 1fr;gap:1.4vh 1.1vw;padding:1.6vh 1.2vw;height:100vh;box-sizing:border-box}
+#v2{display:grid;grid-template-columns:minmax(0,1fr) 26vw;grid-template-rows:auto auto auto auto 1fr;gap:1.4vh 1.1vw;padding:1.6vh 1.2vw;height:100vh;box-sizing:border-box}
 #v2 *{box-sizing:border-box}
 #v2 select,#v2 button{font:inherit;cursor:pointer}
 #v2 .card{background:rgba(255,250,240,.1);border:1px solid rgba(241,230,205,.45);border-radius:16px;padding:1.4vh 1vw;min-width:0}
@@ -161,7 +161,7 @@ body.v2 #legacy .drawClose{position:sticky;top:0;float:right;z-index:2;backgroun
 #v2 .bk.dn,#v2 .bk.on{background:linear-gradient(180deg,#e0b44a,#9c7419);color:var(--noyer)}
 #v2 .split{position:absolute;top:-6px;bottom:-6px;width:4px;background:var(--or);border-radius:2px;z-index:3;pointer-events:none}
 /* colonne de droite (commune à tous les modes) */
-#v2 .right{grid-column:2;grid-row:2/5;display:flex;flex-direction:column;gap:1.2vh;min-height:0}
+#v2 .right{grid-column:2;grid-row:2/6;display:flex;flex-direction:column;gap:1.2vh;min-height:0}
 #v2 .pads{display:grid;grid-template-columns:repeat(4,1fr);gap:7px}
 #v2 .pad{aspect-ratio:1.15;border-radius:10px;background:var(--ivoire);color:var(--rouge);display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:13px;font-weight:700;box-shadow:0 4px 0 #c9b384;border:none;touch-action:manipulation}
 #v2 .pad small{font-size:10px;color:#b07070;font-weight:400}
@@ -224,10 +224,10 @@ body.v2.drawer #legacy main>*,body.v2.drawer #legacy #rightCol{grid-column:auto!
 #v2 .lband .beats{grid-area:beats}#v2 .lband .lbtn{grid-area:btn}#v2 .lband .lst{grid-area:lst}
 /* ===== mode Boucles ===== */
 #v2 #v2loop{display:none}
-#v2.loopmode{grid-template-rows:auto 1fr 0 24vh}
+#v2.loopmode{grid-template-rows:auto auto 1fr 0 24vh}#v2.loopmode #v2ctl{grid-row:2}
 #v2.loopmode #v2instr,#v2.loopmode #v2presets{display:none}
-#v2.loopmode #v2loop{display:flex;grid-column:1;grid-row:2/4}
-#v2.loopmode .play{grid-row:4}
+#v2.loopmode #v2loop{display:flex;grid-column:1;grid-row:3/5}
+#v2.loopmode .play{grid-row:5}
 #v2 .lp{flex-direction:column;gap:1.2vh;min-height:0;--lhw:150px}
 #v2 .tl{flex:1;display:flex;flex-direction:column;position:relative;min-height:0}
 #v2 .chips{display:flex;gap:6px;text-transform:none;letter-spacing:0;align-items:center}
@@ -263,6 +263,22 @@ body.v2.drawer #legacy main>*,body.v2.drawer #legacy #rightCol{grid-column:auto!
 #v2 .ps.pix b,#v2 .ps.pix small{position:relative;z-index:1;color:#fff;text-shadow:0 1px 2px #000}
 #v2 .ps.pix small{color:#f3e6d0}
 #v2 .ps.pix.cur{outline:4px solid var(--or);outline-offset:-4px}
+
+/* 31/12 (Arthur) : interrupteurs et cadre Beat / Mode / Tonalité */
+#v2 .v2hid{display:none!important}
+#v2 .instrs h3{display:flex;align-items:center;gap:8px}
+#v2 .sw{margin-left:auto;display:inline-flex;align-items:center;gap:7px;font-size:12px;letter-spacing:.05em;cursor:pointer;border:0!important;background:none!important;color:var(--creme)!important;padding:0!important;box-shadow:none!important;width:auto!important;min-height:0;flex:none}
+#v2 .chip .sw{margin-left:4px}
+#v2 .sw i{width:40px;height:22px;border-radius:999px;background:rgba(0,0,0,.25);border:2px solid rgba(241,230,205,.7);position:relative;box-sizing:border-box;display:block}
+#v2 .sw i:after{content:"";position:absolute;top:2px;left:2px;width:14px;height:14px;border-radius:50%;background:var(--creme);transition:left .15s}
+#v2 .sw.on i{background:var(--or);border-color:var(--or)}#v2 .sw.on i:after{left:20px;background:var(--noyer,#3a2414)}
+#v2 .ctl{grid-column:1;display:flex;align-items:center;gap:1vw;background:rgba(255,250,240,.1);border:1px solid rgba(241,230,205,.45);border-radius:16px;padding:1vh 1vw;min-width:0}
+#v2 .ctl .lbl{font-size:12px;letter-spacing:.12em;font-weight:700;opacity:.8;text-transform:uppercase}
+#v2 .ctl .grp{display:flex;align-items:center;gap:8px;min-width:0;flex:0 1 auto}
+#v2 .ctl .chip{min-width:0;flex-shrink:1}#v2 .ctl select{min-width:0;max-width:100%}#v2 .ctl #rhythm{width:120px}#v2 .ctl #v2bpm{padding-right:4px}
+#v2 .ctl .sep{width:1px;align-self:stretch;background:rgba(241,230,205,.35)}
+#v2.moogmode #v2ctl{display:none}
+#v2.loopmode .ctl{background:rgba(255,250,240,.65);border-color:rgba(158,18,21,.3)}#v2.loopmode .sw i{background:rgba(158,18,21,.1)}
 
 body.v2 #stageBtn{display:none!important}
 </style>
@@ -1901,7 +1917,16 @@ function v2knobSet(i,v){
   const key=ccMap[i+1]; if(!key||INTER_HIDDEN_KNOBS.includes(key)) return; S.p[key]=v; const r=$("k_"+key); if(r) r.value=v; onParam(key);
 }
 let v2last={};
-function v2tick(){
+// Interrupteurs (Arthur 31/12) : « tenu », Arpège et Fill ; les anciens boutons restent (cachés) et font le travail
+function v2sw(btn,lab){ const s=v2el("button","sw"); s.type="button"; s.innerHTML=(lab?"<span>"+lab+"</span>":"")+"<i></i>"; s.title=btn.textContent; s.onclick=e=>{ e.stopPropagation(); btn.click(); v2swSync(); }; btn.classList.add("v2hid"); return s; }
+function v2swSync(){ const st=[["v2swL",S.latch],["v2swA",typeof ARP!=="undefined"&&ARP.on],["v2swF",S.fill]]; st.forEach(([id,on])=>{ const e=$(id); if(e) e.classList.toggle("on",!!on); }); }
+function v2ctlTick(){ v2swSync();
+  const o=$("rhythm")&&$("rhythm").options; if(o&&o.length&&/\(\d+\)\s*$/.test(o[0].textContent)) [...o].forEach(x=>x.textContent=x.textContent.replace(/\s*\(\d+\)\s*$/,""));
+  // en mode Moog, le rythme reste dans l'en-tête comme avant
+  const rh=$("v2rh"), moog=$("v2").classList.contains("moogmode"), hd=document.querySelector("#v2 header");
+  if(moog&&rh.parentNode!==hd) hd.insertBefore(rh,hd.querySelector(".name")); else if(!moog&&rh.parentNode===hd) $("v2gbeat").insertBefore(rh,$("v2var"));
+}
+function v2tick(){ v2ctlTick();
   // potards
   const fx=S.knobMode==="fx"; const km=$("v2kmode"); if(v2last.fx!==fx){ v2last.fx=fx; km.textContent=fx?"Effets ⇄ Réglages":"Réglages ⇄ Effets"; km.classList.toggle("fx",fx); $("v2ktag").textContent=fx?"Potards · effets":"Potards du MPK"; }
   $("v2knobs").querySelectorAll(":scope>div").forEach((d,i)=>{ const v=v2knobVal(i); let lab,off=false;
@@ -1922,7 +1947,7 @@ function v2tick(){
   let pr=0; if(ctx&&L.len&&(L.state==="play"||L.state==="dub")&&L.startedAt!=null){ pr=((now()-L.startedAt)%L.len+L.len)%L.len/L.len; } $("v2lbar").style.width=(pr*100).toFixed(1)+"%";
   // en-tête
   const rh=(S.rhythmOn?"❚❚":"▶"); if(v2last.rh!==rh){ v2last.rh=rh; $("rhPlay").textContent=rh; $("v2rh").classList.toggle("w",S.rhythmOn); }
-  const bpm=tempo(); if(v2last.bpm!==bpm){ v2last.bpm=bpm; $("v2bpm").textContent="· "+bpm; }
+  const bpm=tempo(); if(v2last.bpm!==bpm){ v2last.bpm=bpm; $("v2bpm").textContent=bpm+" bpm"; }
   const pk=v2padsOk; if(v2last.pk!==pk){ v2last.pk=pk; const e=$("v2pst"); e.textContent=pk?"✓ pads prêts":"pads : allume PROG CHANGE"; e.classList.toggle("ok",pk); }
   const dg=S.chord&&S.chord.deg?"degré "+S.chord.deg:""; if(v2last.dg!==dg){ v2last.dg=dg; $("v2deg").textContent=dg; }
   const kb=S.kb+"|"+kbBase+"|"+S.held+"|"+S.mode+"|"+S.tonic; if(v2last.kb!==kb){ const nb=v2last.base!==kbBase; v2last.kb=kb; v2last.base=kbBase; if(nb) v2pianoBuild(); else v2pianoLabels(); }
@@ -1934,11 +1959,12 @@ function setupV2Ui(){
   const cl=v2el("button","drawClose","Fermer ✕"); cl.onclick=()=>document.body.classList.remove("drawer"); lg.append(cl,hd,mn); document.body.appendChild(lg);
   const v=v2el("div",""); v.id="v2"; document.body.insertBefore(v,lg);
   v.innerHTML=`<header><h1 class="logo">Ruthichord</h1>
-      <div class="chip" id="v2rh"><button id="rhPlay">▶</button><span id="v2rsel"></span><span id="v2bpm"></span></div>
-      <div class="chip" id="v2var"></div><div class="chip" id="v2mode"></div><div class="chip" id="v2ton"></div>
       <div class="name"><span id="v2cn"></span><span id="v2deg"></span></div>
       <span id="v2midi"></span><button class="chip" id="v2gear" title="Tous les autres réglages">⚙</button></header>
     <section class="instrs" id="v2instr"></section>
+    <section class="ctl" id="v2ctl"><div class="grp" id="v2gbeat"><span class="lbl">Beat</span><div class="chip" id="v2rh"><button id="rhPlay">▶</button><span id="v2rsel"></span><span id="v2bpm"></span></div><div class="chip" id="v2var"></div></div><i class="sep"></i>
+      <div class="grp"><span class="lbl">Mode</span><div class="chip" id="v2mode"></div></div><i class="sep"></i>
+      <div class="grp"><span class="lbl">Tonalité</span><div class="chip" id="v2ton"></div></div></section>
     <section class="presets" id="v2presets"></section>
     <section class="play"><div class="stripes"></div><div class="plab"><span id="v2plL"></span><span id="v2plR"></span></div><div class="piano" id="v2piano"></div></section>
     <aside class="right">
@@ -1953,12 +1979,15 @@ function setupV2Ui(){
   $("v2rsel").appendChild($("rhythm")); $("v2mode").appendChild($("mode")); $("v2ton").appendChild($("tonic"));
   $("v2cn").appendChild($("chordName")); $("v2cn").appendChild($("chordSub")); $("v2midi").appendChild($("midi"));
   $("v2var").append($("variant"),$("fillBtn"));
+  { const f=v2sw($("fillBtn"),"Fill"); f.id="v2swF"; $("v2var").appendChild(f); }
   { let mb=$("micBtn"); if(!mb){ mb=v2el("button","","🎤"); mb.id="micBtn"; mb.onclick=()=>{ if(typeof toggleMic==="function") toggleMic(); else toast("Micro : disponible dans l'appli de la tablette"); }; } mb.title="Micro dans la boucle"; mb.textContent="🎤";
     $("v2lbtn").append(mb,$("exportLoop"),$("recAudio")); }
   $("rhPlay").onclick=()=>{ if(ctx) setRhythm(!S.rhythmOn); };
   $("v2gear").onclick=()=>document.body.classList.toggle("drawer");
   // instruments : les 3 colonnes de l'interface intermédiaire, telles quelles
   document.querySelectorAll("#instrPanel>.instr").forEach(x=>$("v2instr").appendChild(x));
+  { const l=v2sw($("latchBtn"),"tenu"); l.id="v2swL"; $("colA").parentNode.querySelector("h3").appendChild(l);
+    const r=v2sw($("arpBtn"),""); r.id="v2swA"; r.setAttribute("aria-label","Arpège"); $("colB").parentNode.querySelector("h3").appendChild(r); }
   // pads, dans l'ordre du MPK (haut 5-8, bas 1-4)
   const pg=$("v2pads"); [4,5,6,7,0,1,2,3].forEach(i=>{ const [nm,p]=V2_PADS[i]; const b=v2el("button","pad"+(p>=4?" lp":"")+(p===3?" kill":""),`<small>${p+1}</small>${nm}`); b.dataset.p=p; b.onclick=()=>{ if(ctx) padCommand(p,true); }; pg.appendChild(b); });
   $("v2kmode").onclick=()=>$("knobModeBtn").click();
