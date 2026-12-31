@@ -20,7 +20,7 @@ NOM = {n:i for i,n in enumerate("C C# D D# E F F# G G# A A# B".split())}; QUAL =
 bo = json.load(open(B+"/boucles.json"))["boucles"]; om = json.load(open(B+"/omnichord_boucles.json"))["boucles"]
 V = sys.argv[3] if len(sys.argv) > 3 else None; bv = json.load(open(V+"/boucles.json"))["boucles"] if V else {}; bo.update(bv)
 ORDRE = "kick snare clap hat openhat rim tom conga bongo".split()
-prevus = {x[0] for _,l in L for x in l}; ignores = {"ecartes","extraits","sources","avant-boucles"}
+prevus = {x[0] for _,l in L for x in l}; ignores = {"ecartes","extraits","sources","avant-boucles", "cordes_inversees"}  # cordes_inversees : refusé par Arthur pour l'instant
 oublies = {d for d in os.listdir(B) if os.path.isdir(B+"/"+d)} - prevus - ignores; assert not oublies, oublies
 
 FAUX = {"voix_femme_ou_G#4", "voix_homme_ah_C#2"}  # hauteur fausse ou instable : les notes voisines les remplacent

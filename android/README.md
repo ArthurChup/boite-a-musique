@@ -32,3 +32,9 @@ Essais : `tests/sons.cjs` (niveau, justesse, tenue de chaque son) et `tests/char
 
 ## Pads du MPK Mini MK2
 Au branchement et à l'ouverture, l'appli relit le programme en mémoire temporaire du clavier et n'y change que les pads (canal 10, notes 36 à 51), pour les distinguer des touches. Les quatre programmes enregistrés dans le clavier ne sont pas modifiés. Voir `natif.js`, essai : `tests/mpk.cjs`.
+
+## Rythmes et filtres de la voix (version 51)
+
+`outils/batterie.py <banque> <ancienne banque.bin> <sortie>` fabrique `banque.bin` : 8 kits de vrais sons (CC0 ou domaine public). Le tableau `RYT` de `natif.js` donne pour chaque rythme le kit, la basse et les sons d'accords, d'arpège et de mélodie : c'est la ligne à changer pour ajuster un rythme. Les sons changent quand on choisit un rythme, pas quand on recharge une boucle ou un préréglage. Les rythmes ne jouent plus d'accords ; la basse suit l'accord tenu.
+`cpp/voixfx.h` : filtres de la voix enregistrée (Ouverture, Téléphone, Robot, Écho) et limiteur final à anticipation (2 ms).
+Essais : `tests/rythme-sons.cjs <index.html>`, `tests/voixfx.cpp`.

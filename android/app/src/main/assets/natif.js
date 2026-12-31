@@ -36,11 +36,11 @@ const synth=window.SYNTH={ BUS:5, regle:(n,p)=>envoie("Y",n,...SY.map(k=>p[k]??(
   note:(m,g,p,de,leg)=>rec("moog",m,g,{p,de:leg?de:0}), duree:e=>{ if(e&&e.d==null) e.d=e.h!=null?Math.max(.03,ctx.currentTime-e.h):.2; } };
 const fige=p=>{ const k=JSON.stringify(p); let n=figes.get(k); if(n==null){ if(figes.size<55) n=41+figes.size; else { const [k0,n0]=figes.entries().next().value; figes.delete(k0); n=n0; } synth.regle(n,p); } else figes.delete(k); figes.set(k,n); return n; };
 // ---------- Sons enregistrés (assets/sons/, fabriqués par outils/sons.py) ----------
-const SONS=window.SONS||[], parId={}, recents=[]; let demandes="", direct=false; const tenues2=new Map(), NIVEAU={t:1.1,p:1.15,k:.55}, NBASSE=1.8, NACC={t:1.85,p:2.2,a:2.6}; // calés sur les sons de départ (tests/sons.cjs)
+const SONS=window.SONS||[], parId={}, recents=[]; let demandes="", direct=false; const tenues2=new Map(), NIVEAU={t:1.1,p:1.15,k:.55}, NBASSE=1.8, NRYTHME=3, NACC={t:1.85,p:2.2,a:2.6}; // calés sur les sons de départ (tests/sons.cjs)
 SONS.forEach((s,i)=>{ s.i=i; parId[s.id]=s; const o={name:s.nom,son:s,parts:[],w:["sine","sine"],dec:1,att:.005,cut:12000,lv:.1}; if(s.type!=="a") VOICES["son_"+s.id]=o; if(s.type!=="k"&&!s.oct) PADS["son_"+s.id]=o; }); // percussions et basses : pas dans les accords
 if(SONS.length) VOICE_KEYS=Object.keys(VOICES);
-const veut=(...l)=>{ l.reverse().forEach(s=>{ const k=recents.indexOf(s); if(k>0) recents.splice(k,1); if(k) recents.unshift(s); }); recents.length=Math.min(recents.length,40); const cle=[...recents].map(s=>s.i).sort().join(); if(cle!==demandes){ demandes=cle; N.sons(recents.map(s=>s.i+":"+s.id).join(",")); } };
-const sonDe=k=>k&&(VOICES[k.replace("v:","")]||PADS[k]||{}).son, prepare=()=>{ if(!SONS.length) return; const l=[S.padType,S.voice,S.melVoice,S.sub,S.padType2].map(sonDe).filter(Boolean); if(l.some(s=>s.type==="a")) l.push(parId.omnichord_clavier);
+const veut=(...l)=>{ l.reverse().forEach(s=>{ const k=recents.indexOf(s); if(k>0) recents.splice(k,1); if(k) recents.unshift(s); }); recents.length=Math.min(recents.length,40); const cle=[...recents].map(s=>s.i).sort().join(); if(cle!==demandes){ demandes=cle; if(N.sons) N.sons(recents.map(s=>s.i+":"+s.id).join(",")); } };
+const sonDe=k=>k&&(VOICES[k.replace("v:","")]||PADS[k]||{}).son, prepare=()=>{ if(!SONS.length) return; const l=[S.padType,S.voice,S.melVoice,S.sub,S.padType2].map(sonDe).concat(basseDe()).filter(Boolean); if(l.some(s=>s.type==="a")) l.push(parId.omnichord_clavier);
   let m=[]; try{ m=(JSON.stringify(Object.values(localStorage)).match(/son_[a-z0-9_]+/g)||[]).map(sonDe).filter(Boolean); }catch(e){} veut(...new Set([...l,...m.slice(0,12)])); }; // les sons des préréglages sont prêts d'avance
 function hauteur(s,m){ if(s.type==="k") return ((Math.round(m)-48)%s.n+s.n)%s.n; m+=12*s.oct; while(m>s.haut+7) m-=12; while(m<s.bas-9) m+=12; return m; }
 // Basses : sans réverbération, une seule note à la fois, arrêtée quand on lâche la touche (comme une vraie basse).
@@ -85,7 +85,44 @@ startPad=function(){ stopPad(); if(!ctx||!S.padSound) return;
   const t=maintenant(),c=S.chord,mix=S.p.padMix,duck=(S.rhythmOn&&S.autoChords)?.45:1,up=voicing(c),b=padBass(c),ns=b==null?up:up.concat([b]),norm=Math.min(1,Math.sqrt(4/Math.max(1,up.length)));
   padLayer(S.padType,Math.cos(mix*Math.PI/2)*duck*norm,t,ns,b!=null); padLayer(S.padType2,Math.sin(mix*Math.PI/2)*duck*norm,t,ns,b!=null); };
 stopPad=function(){ if(!ctx) return; const t=maintenant(); tenues.forEach(([id,r])=>envoie("R",id,t,r)); tenues=[]; };
-bassNote=function(t,len,m,kind,glide,vel=1){ const c=bassCur;
+// ---------- Rythmes : vrais sons de batterie et de basse, aucun accord automatique, sons assortis (demandes d'Arthur, 31/12) ----------
+// kit de batterie, basse, puis sons des accords, de l'arpège et de la mélodie
+const KITS={acou:0,"808":1,"909":2,linn:3,perc:4,"808p":5,linnp:6,acoup:7}, RYT={
+  "Pop":["acou","basse_doigts","son_piano_steinway","son_guitare_folk","son_piano_steinway"],
+  "Valse":["acou","basse_doigts","accordeon","son_guitare_classique","son_violon_solo"],
+  "Bossa":["acou","basse_doigts","son_guitare_classique","son_guitare_classique","son_flute"],
+  "Disco":["linn","basse_mediator","son_violons","son_guitare_electrique_claire","son_synthwave_cuivres"],
+  "Ballade":["acou","basse_doigts","son_violons","son_piano_steinway","son_piano_steinway"],
+  "Swing":["acou","basse_doigts","son_piano_droit","son_piano_droit","son_clarinette"],
+  "Afrobeats":["808p","basse_808","son_wurlitzer","son_guitare_electrique_claire","son_saxophone"],
+  "Amapiano":["808p","basse_fm","son_piano_fm","kalimba","son_flute"],
+  "Coupé-décalé":["808p","basse_fm","son_guitare_electrique_claire","pluck","son_synthwave_cuivres"],
+  "Dancehall":["808","basse_808","son_orgue_eglise_doux","steel","son_electro_pluck"],
+  "Reggae":["acou","basse_doigts","orgue","son_guitare_electrique_claire","son_trompette"],
+  "Zouk":["linnp","basse_fm","son_piano_fm","son_guitare_electrique_claire","son_synthwave_cuivres"],
+  "Kompa":["acoup","basse_doigts","son_guitare_electrique_claire","son_guitare_electrique_claire","son_saxophone"],
+  "Kizomba":["808","basse_808","son_synthwave_nappe","son_guitare_classique","son_voix_femme_ah"],
+  "Soca":["808p","basse_fm","son_synthwave_cuivres","steel","steel"],
+  "Bouyon":["808p","basse_808","son_synthwave_cuivres","steel","son_daft_lead"],
+  "Shatta":["808","basse_808","son_synthwave_nappe","son_electro_pluck","son_voix_robot"],
+  "Boom bap":["acou","basse_vintage","son_wurlitzer","son_wurlitzer","son_trompette"],
+  "Trap":["808","basse_808","son_choeur_ou","son_electro_pluck","son_flute"],
+  "Drill":["808","basse_808","son_violoncelles","son_piano_droit","son_voix_femme_ou"],
+  "2/4 marche":["acou","basse_doigts","son_cor","son_clarinette","son_trompette"],
+  "6/8 balancé":["acou","basse_doigts","son_guitare_folk","son_guitare_folk","son_violon_solo"],
+  "12/8 shuffle":["acou","basse_vintage","son_wurlitzer","son_guitare_electrique_claire","son_saxophone"],
+  "5/4 dansant":["acou","basse_moog","son_wurlitzer","son_electro_pluck","son_saxophone"],
+  "5/4 hypnotique":["909","basse_reese","son_synthwave_nappe","son_electro_pluck","son_daft_lead"],
+  "7/4 (4+3)":["acou","basse_mediator","son_piano_fm","son_guitare_electrique_claire","son_daft_lead"],
+  "7/8 nerveux":["909","basse_acide","son_electro_supersaw","son_electro_pluck","son_daft_lead"],
+  "9/8 balkan":["perc","basse_doigts","accordeon","son_guitare_classique","son_clarinette"],
+  "10/4 flottant":["acou","basse_moog","son_choeur_ou","harpe","son_voix_femme_ou"],
+  "16/8 pyramide":["perc","basse_moog","son_synthwave_nappe","marimba","son_flute"]};
+for(const k in RYT) if(RHYTHMS[k]) Object.assign(RHYTHMS[k],{kit:RYT[k][0],basse:RYT[k][1]}); varCache.clear(); S.autoChords=false;
+const basseDe=()=>parId[(RHYTHMS[S.rhythm]||{}).basse];
+function assortis(k){ const r=RYT[k]; if(!r) return; const [,,a,b,c]=r; if(PADS[a]) S.padType=S.padType2=a; if(VOICES[b]) S.voice=b; if(VOICES[c]) S.melVoice=c; fillVoiceSelects(); fillPadSelects(); if(ctx){ prepare(); refreshPad(); } }
+bassNote=function(t,len,m,kind,glide,vel=1){ const c=bassCur, s=basseDe();
+  if(s){ if(c&&c.end>t-.02) envoie("R",c.id,t,.04); const id=neuf(); if(S.chord.root%12>=4) m-=12; /* de Mi grave à Mi bémol, comme une vraie basse */ veut(s); envoie("N",groupe,bassBus,200+s.i,id,t,m,vel*s.g*NRYTHME,len,0,0); bassCur={id,end:t+len}; return; }
   if(kind==="808"&&glide&&c&&c.end>t-.005){ envoie("G",c.id,t,m,len); c.end=t+len; return; }
   const id=ident=ident%1e6+1; note(bassBus,"b:"+(["808","log","synth"].includes(kind)?kind:"acou"),id,t,m,vel,len); bassCur={id,end:t+len}; };
 chordStab=function(t,len,kind,vel=1){ const ns=voicing(S.chord);
@@ -93,7 +130,7 @@ chordStab=function(t,len,kind,vel=1){ const ns=voicing(S.chord);
   if(kind==="pluck"||kind==="rhodes"||kind==="steel"){ ns.forEach(m=>playVoice(VOICES[kind],m+(kind==="rhodes"?0:12),.7*vel,kind==="steel"?.45:.6,t,chordBus)); return; }
   const b=S.p.bright; ns.forEach(m=>kind==="skank"?note(chordBus,"s:skank",0,t,m+12,vel,Math.min(len,.11)*.8):kind==="pad"?note(chordBus,"s:pad",0,t,m,vel,len*.8,0,1300+b*800):note(chordBus,"s:keys",0,t,m,vel,len*.8,0,1100+b*1500)); };
 const COUPS="kscrhopgGwlxyjtT";
-drum=function(kind,t,vel=1,kit="acou"){ const i=COUPS.indexOf(kind); if(i<0||vel<=.001) return; envoie("D",groupe,((kit==="acou"?0:16)+i)*3+Math.floor(Math.random()*3),t,vel,1); };
+drum=function(kind,t,vel=1,kit="acou"){ const i=COUPS.indexOf(kind); if(i<0||vel<=.001) return; envoie("D",groupe,((KITS[kit]||0)*16+i)*3+Math.floor(Math.random()*3),t,vel,1); };
 drumRender=drumPrewarm=warmVoice=warmAll=function(){};
 melodyNote=function(m,vel,d){ if(!ctx) return; const v=S.melVoice==="plaque"?null:VOICES[S.melVoice],t=maintenant(),g=.35+.6*vel;
   if(v&&v.son){ melodieSon(v.son,m,g,vel,d); } else if(v) playVoice(v,m,g,1,t,melBus); else { const mx=S.p.mix; playVoice(VOICES[S.voice],m,g,Math.cos(mx*Math.PI/2),t,melBus); if(mx>.02) playVoice(VOICES[S.sub]||VOICES.cordes,m,g,Math.sin(mx*Math.PI/2),t,melBus); }
@@ -112,7 +149,7 @@ const avec=(g,fn)=>function(...a){ const k=groupe; groupe=g; try{ return fn(...a
 playStep=avec(RYTHME,playStep);
 const rythme0=setRhythm; setRhythm=function(on){ if(ctx){ envoie("F",RYTHME,ctx.currentTime); bassCur=null; } rythme0(on); if(ctx) applyFx(); };
 const arpege0=setArp; setArp=function(on){ if(ctx) envoie("F",ARPEGE,ctx.currentTime); arpege0(on); };
-const choix0=pickRhythm; pickRhythm=function(...a){ if(ctx&&S.rhythmOn) envoie("F",RYTHME,Math.max(ctx.currentTime,nextT)); return choix0(...a); };
+const choix0=pickRhythm; pickRhythm=function(...a){ if(ctx&&S.rhythmOn) envoie("F",RYTHME,Math.max(ctx.currentTime,nextT)); const r=choix0(...a); if(a[1]!==false) assortis(a[0]); return r; };
 // ---------- Boucles : la logique est dans ecran/boucle.js, commune avec la page web ----------
 S.mic=false; let clips=0; const clipLibre=[];
 playBoth=function(m,vel,t){ const mix=S.p.mix; t=t||maintenant(); if(mix<.98) playVoice(VOICES[S.voice],m,vel,Math.cos(mix*Math.PI/2),t); if(mix>.02) playVoice(VOICES[S.sub]||VOICES.cordes,m,vel,Math.sin(mix*Math.PI/2),t); };
@@ -163,6 +200,19 @@ setInterval(()=>{ if(!ctx||!N.midiEtat||document.hidden) return; const [,age,,ap
   if(++ping<4) { N.midiEnvoie(DEMANDE); return; }
   ping=0; manques++; repos=Math.min(20,3*manques); if(manques===1) toast("MPK muet : je rétablis la liaison"); if(manques===3) toast("MPK toujours muet : débranche-le et rebranche-le"); if(manques<=5) N.midiRouvre(); },1000);
 window.midiRecu=(a,b,c,n)=>{ if(padsRegles&&(a&15)===9){ const t=a&0xF0; if(t===0x90&&c>0&&b>=36&&b<52) onMidi({data:[0xC0,b-36,0]},n); else if(t===0xC0) onMidi({data:[a,b,c]},n); return; } onMidi({data:[a,b,c]},n); };
+// ---------- Filtres sur la voix enregistrée (demande d'Arthur, 31/12) : réglables pendant que la boucle tourne ----------
+const VFX=[["Naturelle",0],["Ouverture",.35],["Téléphone",.6],["Robot",1],["Écho",.4]], vx={t:0,a:VFX.map(x=>x[1])}; let accVoix="";
+const envoieVoix=()=>{ if(!ctx) return; envoie("S",25,vx.a[vx.t]); envoie("S",24,vx.t); }, vxCle=id=>"ruthichord-voixfx-"+id;
+const accordVoix=()=>{ if(!ctx||vx.t!==3) return; const n=[...voicing(S.chord)].sort((a,b)=>a-b).slice(0,3).map(m=>{ while(m>62) m-=12; while(m<43) m+=12; return m; }), k=n.join(); if(k!==accVoix&&n.length===3){ accVoix=k; n.forEach((m,i)=>envoie("S",26+i,m)); } };
+setInterval(accordVoix,60);
+const tp=document.querySelector("#v2loop .tp"); if(tp){ const st=document.createElement("style"); st.textContent="#v2 .vfx{display:flex;gap:10px;align-items:center;padding:.7vh 14px;border-radius:13px;background:var(--rouge);color:var(--creme);font-size:13px}#v2 .vfx b{white-space:nowrap}#v2 .vfx .seg button{font-size:14px;padding:.8vh 14px}#v2 .vfx input{flex:1;min-width:90px;height:32px}#v2 .vfx.nat input{opacity:.35}"; document.head.appendChild(st);
+  const d=document.createElement("div"); d.className="vfx"; d.id="vfx"; d.innerHTML='<b>🎤 Filtre voix</b><span class="seg">'+VFX.map((x,i)=>`<button data-v="${i}">${x[0]}</button>`).join("")+'</span><input type="range" min="0" max="1" step=".01" aria-label="Dosage du filtre">'; tp.before(d);
+  const cur=d.querySelector("input"), ui=()=>{ d.classList.toggle("nat",!vx.t); cur.disabled=!vx.t; cur.value=vx.a[vx.t]; d.querySelectorAll("button").forEach((b,i)=>b.classList.toggle("on",i===vx.t)); };
+  d.querySelectorAll("button").forEach((b,i)=>b.onclick=()=>{ vx.t=i; accVoix=""; accordVoix(); envoieVoix(); ui(); }); cur.oninput=()=>{ vx.a[vx.t]=+cur.value; envoieVoix(); }; ui();
+  // le filtre est gardé avec la boucle
+  const g0=window.loopSave, l0=window.loopLoad, e0=window.loopDelete; window.loopSave=async(...a)=>{ const id=await g0(...a); if(id) try{ localStorage.setItem(vxCle(id),JSON.stringify(vx)); }catch(e){} return id; };
+  window.loopLoad=id=>{ const r=l0(id); if(r){ let x=null; try{ x=JSON.parse(localStorage.getItem(vxCle(id))); }catch(e){} vx.t=x&&VFX[x.t]?x.t:0; if(x&&Array.isArray(x.a)&&x.a.length===VFX.length) vx.a=x.a.map(v=>Math.max(0,Math.min(1,+v||0))); accVoix=""; accordVoix(); envoieVoix(); ui(); } return r; };
+  window.loopDelete=id=>{ localStorage.removeItem(vxCle(id)); return e0(id); }; }
 // ---------- Mise en route ----------
 window.appliEnPause=()=>{ if(ctx) stopAll(); };
 window.appliEtat=()=>JSON.parse(N.etat());

@@ -8,6 +8,7 @@
 #include <mutex>
 #include "synth.h"
 #include "sons.h"
+#include "voixfx.h"
 namespace ruthi {
 constexpr int POOL = 80, MAX_NOTES = 64, KS = 2048, BLK = 128, NCLIP = 32, NPATCH = 64;
 enum Bus { HARP = 0, CHORD, MEL, BASS, DRUM, SYN, MELSEC, HARPSEC, NBUS }; // MELSEC, HARPSEC : mêmes volumes que mélodie et cordes, sans réverbération (basses)
@@ -25,7 +26,7 @@ struct Ev {
   enum K : uint8_t { NOTE, REL, GLIDE, SMP, FLUSH, KILL, PARAM, CLIP, CLIPSTOP, CLIPGAIN } k = KILL; uint8_t group = 0, bus = 0; int16_t a = 0; int id = 0;
   double t = 0; float m = 0, g = 0, dur = 0, vib = 0, cut = 0;
 };
-enum Param { P_HARP = 0, P_CHORD, P_MEL, P_BASS, P_DRUM, P_DRY, P_WET, P_MASTER, P_CLIPS, P_BEAT, P_BAR, P_ANCHOR, P_FX = 16 }; // P_FX..P_FX+7 : dosage des effets, 0 = coupé
+enum Param { P_HARP = 0, P_CHORD, P_MEL, P_BASS, P_DRUM, P_DRY, P_WET, P_MASTER, P_CLIPS, P_BEAT, P_BAR, P_ANCHOR, P_FX = 16, P_VOIX = 24 }; // P_VOIX : filtre de la voix, dosage, trois notes de l'accord. P_FX..P_FX+7 : dosage des effets, 0 = coupé
 
 struct Voice {
   bool on = false, rel = false; int id = 0, bus = 0; uint32_t age = 0; const Patch* p = nullptr;
@@ -111,7 +112,7 @@ class Engine {
   std::array<Ev, 4096> q; std::atomic<uint32_t> head{0}, tail{0}; std::mutex prod; std::array<Ev, 2048> pend; int nPend = 0;
   std::array<Smooth, 16> par; std::array<Smooth, 8> fx; Smooth mast; float kill = 1; bool killing = false;
   std::vector<int16_t> bank; std::vector<std::array<int, 2>> index;
-  struct Hit { int s = -1, p = 0, bus = DRUM; float g = 0, r = 1; }; std::array<Hit, 32> hits; int hi = 0;
+  struct Hit { int s = -1, p = 0, bus = DRUM; float g = 0, r = 1, f = 1; bool coupe = false; }; std::array<Hit, 64> hits; VoixFx vfx; Limiteur lim2; int hi = 0;
   struct Play { int c = -1, p = 0, len = 0; float g = 0, fade = 1; bool stop = false; float gT = 0; }; std::array<Play, 40> plays;
   // effets
   Biquad ap[2][6], sw[2], tone[2], dlp[2]; std::array<float, BLK> fbL[1], fbR[1]; int fbi = 0; float lf[6]{}, swP = 0, vibP = 0; double lastDrive[2]{};
@@ -135,8 +136,8 @@ class Engine {
       case Ev::NOTE: killing = false; start(e); break;
       case Ev::REL: for (auto& v : pool) if (v.on && v.id == e.id && !v.rel) { v.rel = true; v.relK = std::exp(-1.f / (std::max(e.dur, .002f) * SR)); } if (e.id) for (auto& v : sm) if (v.on && v.id == e.id) v.lache(e.dur); if (e.id) for (auto& v : sv) if (v.on && v.id == e.id) v.rel = true; break;
       case Ev::GLIDE: for (auto& v : pool) if (v.on && v.id == e.id) { v.incTo = midiHz(e.m) / SR; v.gl = std::pow(v.incTo / (v.inc * v.drop), 1.f / (.09f * SR)); v.inc *= v.drop; v.drop = 1; v.nGate = v.n + (int)(e.dur * SR); v.rel = false; v.env = 1; v.aux = .8f; v.auxK = 0; } if (e.id) for (auto& v : sv) if (v.on && v.id == e.id) v.go(syn[v.slot], e.m); break;
-      case Ev::SMP: killing = false; if (e.a >= 0 && e.a < (int)index.size()) { hits[hi] = {e.a, 0, e.bus, e.g, e.m > 0 ? e.m : 1}; hi = (hi + 1) % (int)hits.size(); } break;
-      case Ev::PARAM: if (e.a < 16) { if (e.a == P_BEAT || e.a == P_BAR || e.a == P_ANCHOR) { if (e.a == P_ANCHOR) anchor = e.t; else par[e.a].jump(e.g); } else par[e.a].set(e.g); } else if (e.a < 24) fx[e.a - 16].set(e.g); break;
+      case Ev::SMP: killing = false; if (e.a >= 0 && e.a < (int)index.size()) { if ((e.a / 3) % 16 == 4) for (auto& h : hits) if (h.s >= 0 && (h.s / 3) % 16 == 5) h.coupe = true; /* la charleston fermée étouffe l'ouverte */ hits[hi] = {e.a, 0, e.bus, e.g, e.m > 0 ? e.m : 1}; hi = (hi + 1) % (int)hits.size(); } break;
+      case Ev::PARAM: if (e.a < 16) { if (e.a == P_BEAT || e.a == P_BAR || e.a == P_ANCHOR) { if (e.a == P_ANCHOR) anchor = e.t; else par[e.a].jump(e.g); } else par[e.a].set(e.g); } else if (e.a < 24) fx[e.a - 16].set(e.g); else if (e.a == P_VOIX) vfx.voulu = std::clamp((int)e.g, 0, VoixFx::NT - 1); else if (e.a == P_VOIX + 1) vfx.dose = std::clamp(e.g, 0.f, 1.f); else if (e.a < P_VOIX + 5) vfx.note[e.a - P_VOIX - 2] = std::clamp(e.g, 24.f, 84.f); break;
       case Ev::CLIP: killing = false; if (e.a >= 0 && e.a < NCLIP) for (auto& p : plays) if (p.c < 0) { int off = std::max(0, (int)(e.dur * SR)), n = (int)clips[e.a].b.size(); if (off < n) p = {e.a, off, n, e.g, 1, false, e.g}; break; } break;
       case Ev::CLIPGAIN: for (auto& p : plays) if (p.c == e.a) p.gT = e.g; break;
       case Ev::CLIPSTOP: for (auto& p : plays) if (p.c >= 0 && (e.a < 0 || p.c == e.a)) p.stop = true; break;
@@ -227,21 +228,22 @@ class Engine {
     for (auto& v : sv) if (v.on) { act++; const auto& p = syn[v.slot]; v.run(p, b[v.bus], n); }
     for (auto& v : sm) if (v.on) { act++; if (!v.run(sons, b[v.bus], n)) { v.on = false; sons.usages[v.k]--; } }
     notes.store(act, std::memory_order_relaxed);
-    for (auto& h : hits) if (h.s >= 0) { auto [o, len] = index[h.s]; const int16_t* s = &bank[o]; int m = std::min(n, len - h.p); for (int i = 0; i < m; i++) b[h.bus][i] += s[h.p + i] * h.g * (1.f / 32768.f); h.p += m; if (h.p >= len) h.s = -1; }
+    for (auto& h : hits) if (h.s >= 0) { auto [o, len] = index[h.s]; const int16_t* s = &bank[o]; int m = std::min(n, len - h.p); for (int i = 0; i < m; i++) { if (h.coupe) h.f *= .995f; b[h.bus][i] += s[h.p + i] * h.g * h.f * (1.f / 32768.f); } h.p += m; if (h.p >= len || h.f < 1e-4f) h.s = -1; }
     for (auto& c : plays) if (c.c >= 0) { auto& k = clips[c.c]; int av = k.avail.load(std::memory_order_acquire);
       for (int i = 0; i < n; i++) { if (c.p >= c.len) { c.c = -1; break; } if (c.stop) { c.fade -= 1 / (.01f * SR); if (c.fade <= 0) { c.c = -1; break; } }
         float e = std::min(1.f, std::min(c.p + 1, c.len - c.p) / 240.f); c.g += .002f * (c.gT - c.g); if (c.p < av) cl[i] += k.b[c.p] * e * c.g * c.fade; c.p++; } }
+    vfx.run(cl, n, par[P_BEAT].v);
     float pk = 0; const float ks = tauK(.05f); fxPrep(n); bool tp = tapOn.load(std::memory_order_acquire); uint32_t tw = tapW.load(std::memory_order_relaxed), tr = tapR.load(std::memory_order_acquire);
     for (int i = 0; i < n; i++) {
       float g[9]; for (int j = 0; j < 9; j++) g[j] = par[j].step(ks);
       float w = b[HARP][i] * g[P_HARP] + b[CHORD][i] * g[P_CHORD] + b[MEL][i] * g[P_MEL] + b[SYN][i], c = cl[i] * g[P_CLIPS], d = w + c + b[BASS][i] * g[P_BASS] + b[DRUM][i] * g[P_DRUM] + b[MELSEC][i] * g[P_MEL] + b[HARPSEC][i] * g[P_HARP], rl, rr;
       room.run(w + c * .5f, rl, rr); kill += (killing ? .002f : .01f) * ((killing ? 0.f : 1.f) - kill);
       float m = g[P_MASTER] * kill, L = (d * g[P_DRY] + rl * g[P_WET]) * m, R = (d * g[P_DRY] + rr * g[P_WET]) * m;
-      fxRun(L, R); if (brut) { out[2 * i] = L; out[2 * i + 1] = R; continue; } float cg = cOut.gain(std::max(std::fabs(L), std::fabs(R))); L = lim(L * cg); R = lim(R * cg);
+      fxRun(L, R); if (brut) { out[2 * i] = L; out[2 * i + 1] = R; continue; } float cg = cOut.gain(std::max(std::fabs(L), std::fabs(R))); L *= cg; R *= cg; lim2.run(L, R); L = lim(L); R = lim(R);
       out[2 * i] = L; out[2 * i + 1] = R; pk = std::max(pk, std::max(std::fabs(L), std::fabs(R)));
       if (tp && tw - tr + 2 <= tap.size()) { tap[tw++ & (tap.size() - 1)] = L; tap[tw++ & (tap.size() - 1)] = R; }
     }
-    tapW.store(tw, std::memory_order_release); if (killing && kill < 1e-3f) { for (auto& v : pool) v.on = false; for (auto& v : sv) v.on = false; for (auto& v : sm) if (v.on) { v.on = false; sons.usages[v.k]--; } for (auto& h : hits) h.s = -1; for (auto& p : plays) p.c = -1; killing = false; kill = 0; }
+    tapW.store(tw, std::memory_order_release); if (killing && kill < 1e-3f) { vfx.vide(); for (auto& v : pool) v.on = false; for (auto& v : sv) v.on = false; for (auto& v : sm) if (v.on) { v.on = false; sons.usages[v.k]--; } for (auto& h : hits) h.s = -1; for (auto& p : plays) p.c = -1; killing = false; kill = 0; }
     peak.store(std::max(pk, peak.load() * .97f));
   }
   static float lim(float x) { float a = std::fabs(x); if (a <= .85f) return x; float y = .85f + .15f * std::tanh((a - .85f) / .15f); return x < 0 ? -y : y; }
