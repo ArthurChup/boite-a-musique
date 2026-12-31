@@ -74,7 +74,7 @@ const rendre=c=>{ if(c==null) return; envoie("X",c,0); setTimeout(()=>{ N.clipFi
 function prendreMicro(liste,debut,len){ // garde la voix du passage qui vient de finir, s'il y en a
   if(!S.mic||len>MAXMIC) { if(S.mic) toast("Voix trop longue : "+MAXMIC+" s au plus"); return; } const c=nouveauClip(); if(c<0){ toast("Trop de couches de voix"); return; }
   const crete=N.clipPrend(c,debut,len); liste.clip=c; liste.crete=crete; liste.duree=len; attente++;
-  setTimeout(()=>{ attente--; if(liste.clip!==c) return; liste.crete=N.clipPrend(c,debut,len); if(liste.crete<.012){ delete liste.clip; rendre(c); if(!liste.length){ const i=L.layers.indexOf(liste); if(i>=0) L.layers.splice(i,1); if(liste===L.base&&!L.layers.length){ loopClear(); toast("Rien entendu au micro"); } } loopUi(); } },700); }
+  setTimeout(()=>{ attente--; if(liste.clip!==c) return; liste.onde=null; liste.crete=N.clipPrend(c,debut,len); if(liste.crete<.012){ delete liste.clip; rendre(c); if(!liste.length){ const i=L.layers.indexOf(liste); if(i>=0) L.layers.splice(i,1); if(liste===L.base&&!L.layers.length){ loopClear(); toast("Rien entendu au micro"); } } loopUi(); } },700); }
 let attente=0; // voix dont la fin n'est pas encore arrivée
 const couches=()=>[L.base,...L.layers], gainDe=l=>couches().some(x=>x.solo)&&!l.solo||l.mute?0:(l.vol??1);
 const lesClips=()=>[L.base,...L.layers].filter(x=>x&&x.clip!=null);
@@ -145,16 +145,17 @@ window.loopSetBars=n=>{ L.mesures=[1,2,4,8].includes(+n)?+n:0; }; window.loopCou
 const nomDe=(l)=>{ const s=(l.find(e=>e.type==="chord"||e.type==="note"||e.type==="pluck")||{}).s||{}, ty=[...new Set(l.map(e=>e.type).filter(t=>t==="chord"||t==="note"||t==="pluck"))];
   const v=k=>(VOICES[k]||{}).name||"", son=ty[0]==="chord"?(PADS[s.padType]||{}).name||v((s.padType||"").replace("v:","")):ty[0]==="note"?v(s.melVoice==="plaque"?s.voice:s.melVoice):v(s.voice);
   return {type:!ty.length?"voix":ty.length>1?"mixte":{chord:"accords",note:"mélodie",pluck:"cordes"}[ty[0]], son:ty.length?son:"Micro"}; };
-window.loopLayers=function(){ return couches().filter((l,i)=>i||l.length||l.clip!=null).map((l,i)=>{ const ev=ordre(l), blocs=[];
+const pleines=()=>couches().filter((l,i)=>i||l.length||l.clip!=null); window.loopNb=()=>pleines().length;
+window.loopLayers=function(){ return pleines().map((l,i)=>{ const ev=ordre(l), blocs=[];
   ev.forEach((e,k)=>{ if(e.type==="chord"){ const f=ev.slice(k+1).find(x=>x.type==="chord"||x.type==="release"||x.type==="stop"); blocs.push({t:e.t,d:(f?f.t:L.len)-e.t,type:"accord",label:chordSymbol(e.a)}); }
     else if(e.type==="note"||e.type==="pluck") blocs.push({t:e.t,d:Math.min(.25,L.len-e.t),type:e.type==="note"?"note":"corde",note:e.a}); });
   let voix=null; if(l.clip!=null){ if(!l.onde||attente) l.onde=N.clipOnde(l.clip,120).split(",").map(Number); voix={t:l.decal||0,d:l.duree||L.len,onde:l.onde}; }
   return {i,...nomDe(l),blocs,voix,muet:!!l.mute,solo:!!l.solo,vol:l.vol??1}; }); };
-const appliquer=()=>{ lesClips().forEach(l=>envoie("V",l.clip,gainDe(l))); if(S.held==="boucle"&&couches().every(l=>!gainDe(l)||!l.some(e=>e.type==="chord"))){ L.replaying=true; releaseKey("boucle"); L.replaying=false; } loopUi(); };
-const regle=(i,fn)=>{ const l=couches()[i]; if(!l||!ctx) return false; fn(l); appliquer(); return true; };
-window.loopMute=(i,on)=>regle(i,l=>{ l.mute=on??!l.mute; }); window.loopSolo=(i,on)=>regle(i,l=>{ l.solo=on??!l.solo; }); window.loopVol=(i,v)=>regle(i,l=>{ l.vol=Math.max(0,Math.min(1,+v||0)); });
+const appliquer=()=>{ lesClips().forEach(l=>envoie("V",l.clip,gainDe(l))); if(S.held==="boucle"&&couches().every(l=>!gainDe(l)||!l.some(e=>e.type==="chord"))){ L.replaying=true; releaseKey("boucle"); L.replaying=false; } };
+const regle=(i,fn,dessin=true)=>{ const l=couches()[i]; if(!l||!ctx) return false; fn(l); appliquer(); if(dessin) loopUi(); return true; };
+window.loopMute=(i,on)=>regle(i,l=>{ l.mute=on??!l.mute; }); window.loopSolo=(i,on)=>regle(i,l=>{ l.solo=on??!l.solo; }); window.loopVol=(i,v)=>regle(i,l=>{ l.vol=Math.max(0,Math.min(1,+v||0)); },false); // sans redessiner : le curseur est sous le doigt
 window.loopRemove=function(i){ const l=couches()[i]; if(!l||!ctx) return false; if(!L.layers.length){ loopClear(); return true; }
-  if(i) L.layers.splice(i-1,1); else L.base=L.layers.shift(); rendre(l.clip); refaire(); aJouer=aJouer.filter(e=>DE.get(e)!==l); appliquer(); return true; };
+  if(i) L.layers.splice(i-1,1); else L.base=L.layers.shift(); rendre(l.clip); refaire(); aJouer=aJouer.filter(e=>DE.get(e)!==l); appliquer(); loopUi(); return true; };
 // ---------- Boucles gardées dans la tablette ----------
 const dors=ms=>new Promise(r=>setTimeout(r,ms));
 const lireBoucle=id=>{ try{ return JSON.parse(N.boucleLit(id)); }catch(e){ return null; } };
@@ -194,6 +195,7 @@ window.midiNom=n=>{ const e=$("midi"); if(e) e.textContent=n?"MIDI : "+n+" ✓":
 window.midiRecu=(a,b,c,n)=>onMidi({data:[a,b,c]},n);
 // ---------- Mise en route ----------
 window.appliEnPause=()=>{ if(ctx) stopAll(); };
+if(typeof v2savedUi==="function") v2savedUi(); // la liste « Mes boucles » vient de la tablette
 window.appliEtat=()=>JSON.parse(N.etat());
 const etatEl=document.getElementById("midi"); if(etatEl) etatEl.addEventListener("click",()=>{ const e=appliEtat(); toast(`Coupures ${e.cuts} · réserve ${Math.round(e.reserve)} ms · retard ${Math.round(e.lat)} ms · travail ${Math.round(e.load*100)} %`); clearTimeout(toastT); toastT=setTimeout(()=>$("toast").style.opacity=0,5000); });
 })();

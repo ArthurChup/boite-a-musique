@@ -1,7 +1,7 @@
 // Joue un petit scénario dans l'écran avec un faux moteur, puis rend les ordres avec le vrai moteur hors ligne.
 const {chromium}=require('playwright'),fs=require('fs'),{execFileSync}=require('child_process');const [,,app,rendu,banque,sortie]=process.argv;
 (async()=>{const b=await chromium.launch(),p=await b.newPage({viewport:{width:1280,height:800}});let err=0;p.on('pageerror',e=>{err++;console.log('ERREUR',e.message)});
-await p.addInitScript(()=>{window.LOTS=[];const t0=performance.now();const T=()=>Math.floor((performance.now()-t0)/4)*.004;window.CL=[];window.Natif={lot:s=>LOTS.push([T(),s]),temps:T,midiNoms:()=>"MPK mini 2",etat:()=>"{}",micro:o=>o?"Mini-jack avec micro":"",clipPrend:(c,d,n)=>{CL.push([c,d,n]);return .3},clipFin:c=>CL.push(["fin",c]),wavDebut:()=>true,wavFin:()=>"x.wav"}});
+await p.addInitScript(()=>{window.LOTS=[];const t0=performance.now();const T=()=>Math.floor((performance.now()-t0)/4)*.004;window.CL=[];window.Natif={lot:s=>LOTS.push([T(),s]),temps:T,boucleIds:()=>"",midiNoms:()=>"MPK mini 2",etat:()=>"{}",micro:o=>o?"Mini-jack avec micro":"",clipPrend:(c,d,n)=>{CL.push([c,d,n]);return .3},clipFin:c=>CL.push(["fin",c]),wavDebut:()=>true,wavFin:()=>"x.wav"}});
 await p.goto('file://'+app);await p.click('#startBtn');
 const R=await p.evaluate(async()=>{const d=ms=>new Promise(r=>setTimeout(r,ms)),J=[],ok=(c,n)=>J.push((c?"ok   ":"FAUX ")+n),m=(a,b,c)=>midiRecu(a,b,c,"MPK mini 2");
  m(0x90,48,100);await d(300);m(0x80,48,0);await d(200);m(0xB0,1,70);m(0xC0,0,0);await d(500);ok(S.rhythmOn,"pad 1 lance le rythme");

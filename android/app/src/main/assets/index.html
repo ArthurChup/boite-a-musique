@@ -219,6 +219,39 @@ body.v2.drawer #legacy main>*,body.v2.drawer #legacy #rightCol{grid-column:auto!
 #v2 header{gap:8px}#v2 #midi{max-width:140px}#v2 .logo{font-size:21px}
 #v2 .lband{display:grid;grid-template-columns:auto 1fr auto;grid-template-areas:"beats . btn" "lst lst lst";row-gap:.6vh}
 #v2 .lband .beats{grid-area:beats}#v2 .lband .lbtn{grid-area:btn}#v2 .lband .lst{grid-area:lst}
+/* ===== mode Boucles ===== */
+#v2 #v2loop{display:none}
+#v2.loopmode{grid-template-rows:auto 1fr 0 24vh}
+#v2.loopmode #v2instr,#v2.loopmode #v2presets{display:none}
+#v2.loopmode #v2loop{display:flex;grid-column:1;grid-row:2/4}
+#v2.loopmode .play{grid-row:4}
+#v2 .lp{flex-direction:column;gap:1.2vh;min-height:0;--lhw:150px}
+#v2 .tl{flex:1;display:flex;flex-direction:column;position:relative;min-height:0}
+#v2 .chips{display:flex;gap:6px;text-transform:none;letter-spacing:0;align-items:center}
+#v2 .chips .c,#v2 .seg button{font-size:12px;border:1.5px solid rgba(241,230,205,.6);border-radius:999px;padding:3px 10px;background:transparent;color:var(--creme)}
+#v2 .chips select.c option{color:#222}
+#v2 .seg{display:flex;gap:3px}#v2 .seg button.on,#v2 .chips .c.on{background:var(--creme);color:var(--rouge)}
+#v2 .chips .c.sv{background:var(--or);color:var(--noyer);border-color:var(--or);font-weight:700}
+#v2 .ruler{margin-left:calc(var(--lhw) + 10px);position:relative;height:16px;font-size:11px;opacity:.8;border-bottom:1px solid rgba(241,230,205,.4)}
+#v2 .ruler span{position:absolute;padding-left:4px;border-left:1px solid rgba(241,230,205,.5);height:16px}
+#v2 .lanes{flex:1;display:flex;flex-direction:column;gap:6px;margin-top:6px;min-height:0;overflow:auto}
+#v2 .lane{flex:1 0 54px;max-height:110px;display:flex;gap:10px;min-height:0}#v2 .lane.mute{opacity:.45}
+#v2 .lh{width:var(--lhw);flex:none;display:flex;flex-direction:column;justify-content:center;gap:1px;min-width:0}
+#v2 .lh b{font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#v2 .lh small{font-size:11px;color:#f3d6cf;white-space:nowrap;overflow:hidden}
+#v2 .lc{display:flex;gap:4px;align-items:center;margin-top:3px}
+#v2 .lc button{width:24px;height:24px;border-radius:50%;border:1.5px solid rgba(241,230,205,.6);background:transparent;color:var(--creme);font-size:11px;padding:0;display:grid;place-items:center;flex:none}
+#v2 .lc button.on{background:var(--or);color:var(--noyer);border-color:var(--or)}
+#v2 .lc input{flex:1;min-width:0;accent-color:var(--or)}
+#v2 .track{flex:1;position:relative;border-radius:9px;background:rgba(0,0,0,.12);background-image:repeating-linear-gradient(90deg,rgba(241,230,205,.2) 0 1px,transparent 1px 6.25%);overflow:hidden}
+#v2 .track em{position:absolute;top:20%;bottom:20%;border-radius:5px;font-style:normal;color:var(--noyer);font-size:12px;font-weight:700;display:flex;align-items:center;padding-left:6px;overflow:hidden;white-space:nowrap}
+#v2 .track em.nt{top:auto;height:14%;padding:0}
+#v2 .track svg{position:absolute;top:8%;height:84%}
+#v2 .tlempty{flex:1;display:grid;place-items:center;font-size:15px;opacity:.75;border:2px dashed rgba(241,230,205,.4);border-radius:12px}
+#v2 .ph{position:absolute;top:calc(1.4vh + 34px);bottom:1.4vh;width:3px;background:var(--or);box-shadow:0 0 8px var(--or);border-radius:2px;pointer-events:none}
+#v2 .tp{display:grid;grid-template-columns:repeat(6,1fr);gap:.8vw}
+#v2 .tb{border-radius:13px;background:var(--ivoire);color:var(--rouge);padding:1vh 6px;font-size:15px;font-weight:700;display:flex;flex-direction:column;align-items:center;gap:1px;box-shadow:0 4px 0 #c9b384;border:none}
+#v2 .tb small{font-size:10px;font-weight:400;color:#a76a6a}#v2 .tb.rec{background:#ffdede;color:#b30000}#v2 .tb.live{background:#b30000;color:#fff}#v2 .tb.live small{color:#fdd}
+#v2 .tb.mic{background:transparent;border:2px solid rgba(241,230,205,.7);color:var(--creme);box-shadow:none}#v2 .tb.mic small{color:#f3d6cf}
 
 body.v2 #stageBtn{display:none!important}
 </style>
@@ -228,7 +261,7 @@ body.v2 #stageBtn{display:none!important}
   <h1>Ruthi<span>chord</span></h1>
   <div style="color:var(--muted);max-width:460px">Branche le clavier, puis touche le bouton pour réveiller le son.</div>
   <button id="startBtn">Jouer ✨</button>
-  <div style="font-size:12px;margin-top:8px">Version 44 · interface v2 · 31/12</div>
+  <div style="font-size:12px;margin-top:8px">Version 45 · interface v2 · 31/12</div>
 </div>
 
 <header>
@@ -1146,7 +1179,7 @@ function withSnap(sn, fn){
 let REPLAY_V=null;
 function rec(type,a,b){
   if(L.replaying) return;
-  if(L.state==="armed"){ L.state="rec"; L.t0=now(); L.events=[]; loopUi(); }
+  if(L.state==="armed"){ L.state="rec"; L.t0=now(); L.events=[]; loopUi(); if(L.mesures&&S.rhythmOn){ const d=L.mesures*barDur(); setTimeout(()=>{ if(L.state==="rec") loopMain(); }, d*1000); } }
   if(L.state==="rec") L.events.push({t:now()-L.t0,type,a,b,s:snap(),v:type==="chord"?computeVoicing(a):null});
   if(L.state==="dub" && L.dub) L.dub.push({t:(now()-L.startedAt)%L.len,type,a,b,s:snap(),v:type==="chord"?computeVoicing(a):null});
 }
@@ -1158,7 +1191,7 @@ function recToggle(){
   if(L.state==="armed"){ L.state="idle"; return loopUi(); }
   if(L.state==="rec"){
     let len=now()-L.t0;
-    if(S.rhythmOn){ const b=barDur(); len=Math.max(1,Math.round(len/b))*b; }
+    if(S.rhythmOn){ const b=barDur(); len=L.mesures?L.mesures*b:Math.max(1,Math.round(len/b))*b; }
     L.len=Math.max(0.5,len);
     if(!L.events.length){ L.state="idle"; return loopUi(); }
     if(S.held!=null){ L.events.push({t:L.len-0.01,type:"release"}); }
@@ -1184,7 +1217,7 @@ function loopStart(){
   loopUi();
 }
 function loopHalt(){ L.timers.forEach(clearTimeout); L.timers=[]; if(S.held==="boucle") releaseKey("boucle"); }
-function loopClear(){ loopHalt(); L.state="idle"; L.events=[]; L.base=[]; L.layers=[]; L.dub=null; loopUi(); }
+function loopClear(){ loopHalt(); L.state="idle"; L.events=[]; L.base=[]; L.layers=[]; L.dub=null; L.mute=[]; L.vol=[]; L.solo=-1; loopUi(); }
 // ---------- Pilotage de la boucle aux pads, façon pédale de boucle (looper) ----------
 // Pad « Boucle » : vide → prêt (l'enregistrement démarre à la 1re note) → enregistrement → lecture → superposition → lecture…
 // Pad « Stop » : arrête ou relance la lecture. Pad « Annuler » : retire la dernière couche superposée.
@@ -1193,7 +1226,7 @@ L.layers=[];   // couches superposées : chacune est une liste d'événements
 function loopAllEvents(){ return L.base.concat(...L.layers); }
 L.base=[];
 function dubStart(){ L.state="dub"; L.dub=[]; loopUi(); toast("Superposition : joue par-dessus"); }
-function dubCommit(){ if(L.dub && L.dub.length){ if(S.held!=null && S.held!=="boucle") L.dub.push({t:L.len-0.01,type:"release"}); L.layers.push(L.dub); } L.dub=null; L.events=loopAllEvents(); }
+function dubCommit(){ if(L.dub && L.dub.length){ if(S.held!=null && S.held!=="boucle") L.dub.push({t:L.len-0.01,type:"release"}); L.layers.push(L.dub); } L.dub=null; loopRebuild(); }
 function loopMain(){
   if(!ctx) return;
   if(L.state==="idle"||L.state==="armed"||L.state==="rec"){ const was=L.state; recToggle(); if(L.state==="play"&&was==="rec"){ L.base=L.events.slice(); L.layers=[]; } return; }
@@ -1211,7 +1244,7 @@ function loopStopPlay(){
 }
 function loopUndo(){
   if(L.state==="dub"){ L.dub=null; L.state="play"; loopUi(); toast("Superposition annulée"); return; }
-  if(L.layers.length){ L.layers.pop(); L.events=loopAllEvents(); toast("Dernière couche retirée ("+L.layers.length+" restantes)"); loopUi(); return; }
+  if(L.layers.length){ L.layers.pop(); L.mute.length=Math.min(L.mute.length,L.layers.length+1); L.vol.length=Math.min(L.vol.length,L.layers.length+1); if(L.solo>L.layers.length) L.solo=-1; loopRebuild(); toast("Dernière couche retirée ("+L.layers.length+" restantes)"); loopUi(); return; }
   toast("Rien à annuler");
 }
 let clearArm=0;
@@ -1221,7 +1254,7 @@ function loopClearPad(){
   clearArm=t; toast("Appuie encore sur Effacer pour confirmer");
 }
 
-function loopUi(){
+function loopUi(){ if(window.v2tlMark) v2tlMark();
   const b=$("recBtn"), st=$("loopState");
   b.classList.toggle("on", L.state==="rec"||L.state==="armed");
   b.textContent = L.state==="rec" ? "■ Fermer la boucle" : (L.state==="play"||L.state==="dub") ? "❚❚ Pause boucle" : L.state==="stopped" ? "▶ Reprendre" : "● Boucle";
@@ -1881,7 +1914,7 @@ function setupV2Ui(){
       <div class="card modes"><div class="tag"><span>Modes</span></div><div class="mg">
         <button class="md on" data-mode="omni"><i>🪗</i><b>Omnichord</b></button>
         <button class="md" data-mode="moog"><i>🎛️</i><b>Moog</b><small>synthé</small></button>
-        <button class="md e"><i>＋</i><small>à venir</small></button><button class="md e"><i>＋</i><small>à venir</small></button></div></div>
+        <button class="md" data-mode="loop"><i>🔁</i><b>Boucles</b></button><button class="md e"><i>＋</i><small>à venir</small></button></div></div>
     </aside>`;
   $("v2rsel").appendChild($("rhythm")); $("v2mode").appendChild($("mode")); $("v2ton").appendChild($("tonic"));
   $("v2cn").appendChild($("chordName")); $("v2cn").appendChild($("chordSub")); $("v2midi").appendChild($("midi"));
@@ -1903,12 +1936,121 @@ function setupV2Ui(){
     t.addEventListener("pointerup",()=>{ clearTimeout(tm); if(!long){ if(localStorage.getItem(memKey(i))){ memLoad(i); v2cur=i; v2presetsUi(); toast((v2memName(i)||{name:"Mémoire "+(i+1)}).name); } else toast("Appui long pour enregistrer ici"); } });
     t.addEventListener("pointerleave",()=>clearTimeout(tm)); t.addEventListener("contextmenu",e=>e.preventDefault()); }
   v2presetsUi();
-  document.querySelectorAll("#v2 .md[data-mode]").forEach(b=>b.onclick=()=>{ if(b.dataset.mode!=="omni") toast("Mode Moog : bientôt"); });
   v2pianoBuild(); v2pianoInput();
+  setupV2Loops();
   setInterval(v2tick,60); v2tick();
 }
 
 function micUi(){ const b=$("micBtn"); if(b) b.classList.toggle("on",!!S.mic); }
+
+// ===== Mode Boucles (maquette K, 31/12) =====
+// L'écran appelle l'API de boucle du moteur natif (natif.js) : loopLayers, loopMute, loopSolo, loopVol, loopRemove,
+// loopSetBars, loopCount, loopSave (asynchrone), loopList, loopLoad, loopDelete, loopRename.
+// Les versions ci-dessous servent seulement à la version web ; natif.js, chargé après, les remplace.
+L.mute=[]; L.vol=[]; L.solo=-1; L.mesures=4; L.decompte=false;
+function loopNb(){ return (L.base&&L.base.length?1:0)+(L.layers?L.layers.length:0); }
+function loopEv(i){ return i===0?L.base:(L.layers[i-1]||[]); }
+function loopOn(i){ return L.solo>=0 ? i===L.solo : !L.mute[i]; }
+function loopRebuild(){ let ev=[]; for(let i=0;i<loopNb();i++) if(loopOn(i)) ev=ev.concat(loopEv(i)); L.events=ev; }
+function loopLayers(){ const out=[], len=L.len||1;
+  for(let i=0;i<loopNb();i++){ const ev=loopEv(i).slice().sort((a,b)=>a.t-b.t), blocs=[];
+    const ty=new Set(ev.map(e=>e.type)); const type=ty.has("chord")&&ty.has("note")?"mixte":ty.has("chord")?"accords":ty.has("note")?"mélodie":"cordes";
+    ev.forEach((e,k)=>{ if(e.type==="chord"){ const nx=ev.slice(k+1).find(x=>x.type==="chord"||x.type==="release"||x.type==="stop"); blocs.push({t:e.t,d:(nx?nx.t:len)-e.t,type:"accord",label:chordSymbol(e.a)}); }
+      else if(e.type==="note") blocs.push({t:e.t,d:0.18,type:"note",note:e.a}); else if(e.type==="pluck") blocs.push({t:e.t,d:0.12,type:"corde",note:e.a}); });
+    const s=(ev.find(e=>e.s)||{}).s||{};
+    const son=type==="mélodie"?(VOICES[s.melVoice]||{}).name:type==="cordes"?(VOICES[s.voice]||{}).name:((PADS[s.padType]||{}).name||(VOICES[String(s.padType||"").slice(2)]||{}).name);
+    out.push({i,type,son:son||"",blocs,voix:null,muet:!!L.mute[i],solo:L.solo===i,vol:L.vol[i]??0.8}); }
+  return out; }
+function loopRestart(){ loopRebuild(); if(L.state==="play") loopStart(); loopUi(); }
+function loopMute(i,on){ L.mute[i]=on==null?!L.mute[i]:on; loopRestart(); }
+function loopSolo(i,on){ const want=on==null?L.solo!==i:on; L.solo=want?i:-1; loopRestart(); }
+function loopVol(i,v){ L.vol[i]=v; } // version web : le volume par couche n'agit que dans l'appli
+function loopRemove(i){
+  if(i===0){ if(!L.layers.length){ loopClear(); return; } L.base=L.layers.shift(); } else L.layers.splice(i-1,1);
+  L.mute.splice(i,1); L.vol.splice(i,1); if(L.solo===i) L.solo=-1; else if(L.solo>i) L.solo--; loopRestart(); }
+function loopSetBars(n){ L.mesures=n; }
+function loopCount(on){ L.decompte=!!on; }
+function loopList(){ try{ return JSON.parse(localStorage.getItem("ruthichord-boucles")||"[]"); }catch(e){ return []; } }
+async function loopSave(nom){
+  if(!loopNb()) return null; const id="b"+Date.now();
+  try{ localStorage.setItem("ruthichord-boucle-"+id,JSON.stringify({base:L.base,layers:L.layers,len:L.len,mute:L.mute,vol:L.vol,mesures:L.mesures,rhythm:S.rhythm,tempo:S.p.tempo}));
+    const l=loopList(); l.unshift({id,nom,date:Date.now(),len:L.len,rythme:S.rhythm,bpm:tempo(),couches:loopNb(),voix:false}); localStorage.setItem("ruthichord-boucles",JSON.stringify(l)); }catch(e){ return null; }
+  return id; }
+function loopLoad(id){ let m; try{ m=JSON.parse(localStorage.getItem("ruthichord-boucle-"+id)); }catch(e){} if(!m) return false;
+  loopHalt(); L.base=m.base||[]; L.layers=m.layers||[]; L.len=m.len; L.mute=m.mute||[]; L.vol=m.vol||[]; L.solo=-1; L.mesures=m.mesures??4; L.dub=null;
+  if(m.rhythm&&RHYTHMS[m.rhythm]){ S.rhythm=m.rhythm; $("rhythm").value=S.rhythm; } if(m.tempo!=null){ S.p.tempo=m.tempo; onParam("tempo"); }
+  loopRebuild(); L.state="stopped"; loopUi(); return true; }
+function loopDelete(id){ localStorage.removeItem("ruthichord-boucle-"+id); localStorage.setItem("ruthichord-boucles",JSON.stringify(loopList().filter(x=>x.id!==id))); }
+function loopRename(id,nom){ localStorage.setItem("ruthichord-boucles",JSON.stringify(loopList().map(x=>x.id===id?{...x,nom}:x))); }
+
+// ----- écran -----
+let v2mode="omni", v2tlDirty=true;
+function v2tlMark(){ v2tlDirty=true; }
+function v2setMode(m){ v2mode=m; $("v2").classList.toggle("loopmode",m==="loop");
+  document.querySelectorAll("#v2 .md[data-mode]").forEach(b=>b.classList.toggle("on",b.dataset.mode===m)); if(m==="loop"){ v2tlDirty=true; v2loopTick(); } }
+function v2confirm(key,msg,fn){ const t=performance.now(); if(v2confirm[key]&&t-v2confirm[key]<1800){ v2confirm[key]=0; fn(); } else { v2confirm[key]=t; toast(msg); } }
+function v2tlBuild(){
+  v2tlDirty=false; const ly=loopLayers(), n=ly.length, box=$("v2lanes"); box.innerHTML="";
+  const bars=n&&L.len?Math.max(1,Math.round(L.len/(stepDur()*barLen(CUR())))):(L.mesures||4); $("v2ruler").innerHTML=[...Array(bars)].map((_,i)=>`<span style="left:${i*100/bars}%">${i+1}</span>`).join("");
+  $("v2tltag").textContent = n ? `Boucle · ${(L.len||0).toFixed(1)} s · ${n} couche${n>1?"s":""}` : (L.state==="armed"?(L.decompte?"Décompte…":"Prête : joue…"):L.state==="rec"?"Enregistrement…":"Boucle vide · touche Enregistrer, puis joue");
+  document.querySelectorAll("#v2bars button").forEach(b=>b.classList.toggle("on",+b.dataset.b===(L.mesures||0)));
+  $("v2count").classList.toggle("on",!!L.decompte);
+  if(!n){ box.innerHTML=`<div class="tlempty">Les couches de ta boucle s'afficheront ici, une ligne par couche.</div>`; return; }
+  const len=L.len||1, col={accord:"#f1e6cd",note:"#fbe9d8",corde:"#d9a836"};
+  ly.forEach(c=>{ const lane=v2el("div","lane"+((c.muet||(ly.some(x=>x.solo)&&!c.solo))?" mute":""));
+    lane.innerHTML=`<div class="lh"><b>${c.i===0?"Base":"Couche "+(c.i+1)} · ${c.type}</b><small>${c.son||""}</small><div class="lc"><button data-a="mute">${c.muet?"🔇":"🔊"}</button><button data-a="solo" class="${c.solo?"on":""}">S</button><button data-a="del">✕</button><input type="range" min="0" max="1" step="0.01" value="${c.vol??0.8}"></div></div><div class="track"></div>`;
+    const tr=lane.querySelector(".track");
+    (c.blocs||[]).forEach(b=>{ const e=v2el("em",b.type==="accord"?"":"nt",b.type==="accord"?(b.label||""):""); e.style.left=(b.t/len*100)+"%"; e.style.width=Math.max(.7,b.d/len*100)+"%"; e.style.background=col[b.type]||"#f1e6cd";
+      if(b.type!=="accord"&&b.note!=null) e.style.top=(78-((b.note%24)/24)*62)+"%"; tr.appendChild(e); });
+    if(c.voix&&c.voix.onde){ const w=c.voix.onde, x0=c.voix.t/len*100, wd=c.voix.d/len*100;
+      const sv=`<svg viewBox="0 0 ${w.length} 100" preserveAspectRatio="none" style="left:${x0}%;width:${wd}%"><path d="${w.map((v,k)=>`M${k+.5} ${50-v/2} L${k+.5} ${50+v/2}`).join(" ")}" stroke="#f6c9b8" stroke-width=".7"/></svg>`; tr.insertAdjacentHTML("beforeend",sv); }
+    lane.querySelector('[data-a="mute"]').onclick=()=>loopMute(c.i,!c.muet);
+    lane.querySelector('[data-a="solo"]').onclick=()=>loopSolo(c.i,!c.solo);
+    lane.querySelector('[data-a="del"]').onclick=()=>v2confirm("del"+c.i,"Touche encore ✕ pour supprimer cette couche",()=>{ loopRemove(c.i); v2tlDirty=true; toast("Couche supprimée"); });
+    lane.querySelector("input").oninput=e=>loopVol(c.i,+e.target.value);
+    box.appendChild(lane); });
+}
+let v2lastSt="";
+function v2loopTick(){
+  if(v2mode!=="loop") return; const st=L.state;
+  if(st!==v2lastSt){ v2lastSt=st; v2tlDirty=true; } if(v2tlDirty) v2tlBuild();
+  let pr=-1; if(L.len&&(st==="play"||st==="dub")) pr=((now()-L.startedAt)%L.len+L.len)%L.len/L.len;
+  const ph=$("v2ph"); ph.style.display=pr<0?"none":""; if(pr>=0) ph.style.left=`calc(var(--lhw) + 1.2vw + (100% - var(--lhw) - 2.4vw)*${pr.toFixed(4)})`;
+  const rb=$("v2tbRec"); rb.firstChild.textContent = st==="rec"?"■ Fermer la boucle":st==="dub"?"● Superposition…":st==="play"?"● Superposer":st==="armed"?"Prête : joue…":"● Enregistrer";
+  rb.classList.toggle("live",st==="rec"||st==="dub"||st==="armed");
+  $("v2tbStop").firstChild.textContent = st==="stopped"?"▶ Relancer":"❚❚ Stop";
+}
+function v2savedUi(){ const sel=$("v2saved"); const l=loopList(); sel.innerHTML=`<option value="">📂 Mes boucles (${l.length})</option>`+l.map(x=>`<option value="${x.id}">${x.nom||"Boucle"}</option>`).join("")+(l.length?`<option value="__del">🗑 Supprimer une boucle gardée…</option>`:""); }
+function v2loopName(){ const d=new Date(); return (RHYTHMS[S.rhythm]&&S.rhythmOn?S.rhythm+" · ":"")+d.toLocaleDateString("fr-FR",{day:"numeric",month:"short"})+" "+d.toLocaleTimeString("fr-FR",{hour:"2-digit",minute:"2-digit"}); }
+function setupV2Loops(){
+  const sec=v2el("section","lp"); sec.id="v2loop";
+  sec.innerHTML=`<div class="card tl"><div class="tag"><span id="v2tltag"></span><span class="chips">
+      <span class="seg" id="v2bars"><button data-b="1">1</button><button data-b="2">2</button><button data-b="4">4 mesures</button><button data-b="8">8</button><button data-b="0">libre</button></span>
+      <button class="c" id="v2count">🔔 Décompte</button><button class="c sv" id="v2save">💾 Garder en mémoire</button><select class="c" id="v2saved"></select></span></div>
+    <div class="ruler" id="v2ruler"></div><div class="lanes" id="v2lanes"></div><div class="ph" id="v2ph"></div></div>
+    <div class="tp"><button class="tb rec" id="v2tbRec"><span></span><small>pad 5</small></button><button class="tb" id="v2tbStop"><span></span><small>pad 6</small></button>
+      <button class="tb" id="v2tbUndo">↶ Annuler<small>pad 7</small></button><button class="tb" id="v2tbClr">🗑 Effacer<small>pad 8 · 2 appuis</small></button>
+      <button class="tb mic" id="v2tbMic">🎤 Micro<small>couche voix</small></button><button class="tb" id="v2tbExp">⬇ Exporter<small>fichier audio</small></button></div>`;
+  $("v2instr").before(sec);
+  sec.querySelectorAll("#v2bars button").forEach(b=>b.onclick=()=>{ loopSetBars(+b.dataset.b); v2tlDirty=true; v2loopTick(); });
+  $("v2count").onclick=()=>{ loopCount(!L.decompte); v2tlDirty=true; toast("Décompte : "+(L.decompte?"oui":"non")); };
+  $("v2save").onclick=async()=>{ if(!loopNb()&&!(L.base&&L.base.length)){ toast("Rien à garder : enregistre d'abord une boucle"); return; } const id=await loopSave(v2loopName()); if(id){ v2savedUi(); toast("Boucle gardée en mémoire"); } else toast("Impossible de garder cette boucle"); };
+  $("v2saved").onchange=e=>{ const id=e.target.value; e.target.value="";
+    if(id==="__del"){ document.body.classList.add("v2del"); toast("Choisis la boucle à supprimer dans Mes boucles"); v2savedUi(); return; }
+    if(!id) return;
+    if(document.body.classList.contains("v2del")){ document.body.classList.remove("v2del"); loopDelete(id); v2savedUi(); toast("Boucle gardée supprimée"); return; }
+    const go=()=>{ if(loopLoad(id)){ v2tlDirty=true; toast("Boucle rechargée : touche Relancer pour la jouer"); } };
+    if(loopNb()) v2confirm("load"+id,"La boucle en cours sera remplacée : choisis-la encore pour confirmer",go); else go(); };
+  v2savedUi();
+  const pad=p=>()=>{ if(ctx) padCommand(p,true); };
+  $("v2tbRec").onclick=pad(4); $("v2tbStop").onclick=pad(5); $("v2tbUndo").onclick=pad(6); $("v2tbClr").onclick=pad(7);
+  $("v2tbMic").onclick=()=>$("micBtn").click(); $("v2tbExp").onclick=()=>$("exportLoop").click();
+  document.querySelectorAll("#v2 .md[data-mode]").forEach(b=>b.onclick=()=>{ if(b.dataset.mode==="moog"){ toast("Mode Moog : bientôt"); return; } v2setMode(b.dataset.mode); });
+  let sx=null,sy=0; [sec,$("v2instr"),$("v2presets")].forEach(z=>{
+    z.addEventListener("pointerdown",e=>{ if(e.target.closest("select,input,button")){ sx=null; return; } sx=e.clientX; sy=e.clientY; });
+    z.addEventListener("pointerup",e=>{ if(sx==null) return; const dx=e.clientX-sx, dy=e.clientY-sy; sx=null; if(Math.abs(dx)>90&&Math.abs(dx)>2*Math.abs(dy)) v2setMode(v2mode==="omni"?"loop":"omni"); }); });
+  setInterval(v2loopTick,60);
+}
 
 init();
 </script>
