@@ -1469,7 +1469,7 @@ function memLoad(i){
   interClamp(); if(UI_LEVEL==="inter"){ $("padType").value=S.padType; if($("melVoice")) $("melVoice").value=S.melVoice; }
   KNOBS.forEach(([k])=>{ const el=$("k_"+k); if(el) el.value=S.p[k]; });
   applyParams(); if($("bpm")) $("bpm").textContent=tempo(); $("tempoUi").value=S.p.tempo; buildGrid();
-  if(ctx && m.rhythmOn!==S.rhythmOn) setRhythm(m.rhythmOn);
+  /* Arthur 31/12 : une tuile ne lance ni n'arrête le rythme */
   memUi(i,true);
 }
 function memUi(flashI){
