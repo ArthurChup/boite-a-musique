@@ -178,6 +178,9 @@ bankLoad=async function(){ const e=$("bankInfo"); if(e) e.textContent="sons int�
 bankAdd=async function(){ toast("Les sons sont intégrés dans l'appli"); };
 // ---------- MPK ----------
 initMidi=function(){ midiNom(N.midiNoms()); regleMpk(); };
+{ // à l'ouverture : sons et réglages de la tuile Néons (demande d'Arthur, 31/12) ; le rythme attend qu'on le lance
+  const i=typeof v2order==="function"?v2order().find(k=>(v2memName(k)||{}).factory==="Néons"):null;
+  if(i!=null){ memLoad(i); v2cur=i; v2presetsUi(); } }
 if(window.setKb) setKb("split"); // à l'ouverture : accords à gauche, mélodie à droite (demande d'Arthur, 31/12)
 // ---------- MPK Mini MK2 : les pads deviennent des boutons de l'appli dès le branchement ----------
 // On relit les réglages en cours du clavier (mémoire temporaire, programme 0) et on ne change que les pads : canal 10, notes 36 à 51.

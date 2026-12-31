@@ -140,8 +140,10 @@ body.v2 #legacy .drawClose{position:sticky;top:0;float:right;z-index:2;backgroun
 #v2 .instr input[type=range]{accent-color:var(--or);width:100%}
 #v2 .instr #melUi>label{font-size:12px;color:#f3d6cf}
 /* préréglages */
-#v2 .presets{grid-column:1;display:grid;grid-template-columns:repeat(6,1fr);gap:.9vw}
-#v2 .ps{border-radius:16px;background:var(--ivoire);color:var(--rouge);display:flex;flex-direction:column;justify-content:center;padding:1.2vh .9vw;box-shadow:0 4px 0 #c9b384;gap:2px;border:none;text-align:left;min-height:13vh;user-select:none;-webkit-user-select:none;touch-action:manipulation}
+#v2 .presets{grid-column:1;display:grid;grid-auto-flow:column;grid-auto-columns:calc((100% - 5*.9vw)/6);gap:.9vw;overflow-x:auto;overflow-y:hidden;scroll-snap-type:x mandatory;scrollbar-width:none;padding-bottom:5px;touch-action:pan-x;min-width:0}
+#v2 .presets::-webkit-scrollbar{display:none}
+#v2 .ps{scroll-snap-align:start}
+#v2 .ps{border-radius:16px;background:var(--ivoire);color:var(--rouge);display:flex;flex-direction:column;justify-content:center;padding:1.2vh .9vw;box-shadow:0 4px 0 #c9b384;gap:2px;border:none;text-align:left;min-height:13vh;user-select:none;-webkit-user-select:none;touch-action:pan-x}
 #v2 .ps i{font-style:normal;font-size:26px}#v2 .ps b{font-size:16px;line-height:1.15}#v2 .ps small{font-size:11px;color:#a76a6a;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #v2 .ps.cur{background:linear-gradient(180deg,#f6e3b0,var(--or));color:var(--noyer)}#v2 .ps.cur small{color:#6e4a10}
 #v2 .ps.empty{background:transparent;border:2px dashed rgba(241,230,205,.7);color:var(--creme);box-shadow:none}#v2 .ps.empty small{color:#f3d6cf}
@@ -253,6 +255,13 @@ body.v2.drawer #legacy main>*,body.v2.drawer #legacy #rightCol{grid-column:auto!
 #v2 .tb small{font-size:10px;font-weight:400;color:#a76a6a}#v2 .tb.rec{background:#ffdede;color:#b30000}#v2 .tb.live{background:#b30000;color:#fff}#v2 .tb.live small{color:#fdd}
 #v2 .tb.mic{background:transparent;border:2px solid rgba(241,230,205,.7);color:var(--creme);box-shadow:none}#v2 .tb.mic small{color:#f3d6cf}
 #v2 .chips .c,#v2 .seg button{white-space:nowrap}#v2 .seg .sl{font-size:11px;opacity:.8;align-self:center;margin-right:2px}#v2 #v2saved{max-width:150px}
+#v2 .ps{position:relative;overflow:hidden}
+#v2 .ps .art{position:absolute;inset:0;background-size:cover;background-position:center;image-rendering:pixelated;image-rendering:crisp-edges}
+#v2 .ps.pix{justify-content:flex-end;color:#fff}
+#v2 .ps.pix::after{content:"";position:absolute;left:0;right:0;bottom:0;height:62%;background:linear-gradient(180deg,transparent,rgba(20,5,10,.82))}
+#v2 .ps.pix b,#v2 .ps.pix small{position:relative;z-index:1;color:#fff;text-shadow:0 1px 2px #000}
+#v2 .ps.pix small{color:#f3e6d0}
+#v2 .ps.pix.cur{outline:4px solid var(--or);outline-offset:-4px}
 
 body.v2 #stageBtn{display:none!important}
 </style>
@@ -262,7 +271,7 @@ body.v2 #stageBtn{display:none!important}
   <h1>Ruthi<span>chord</span></h1>
   <div style="color:var(--muted);max-width:460px">Branche le clavier, puis touche le bouton pour réveiller le son.</div>
   <button id="startBtn">Jouer ✨</button>
-  <div style="font-size:12px;margin-top:8px">Version 45 · interface v2 · 31/12</div>
+  <div style="font-size:12px;margin-top:8px">Version 49 · interface v2 · 31/12</div>
 </div>
 
 <header>
@@ -1399,7 +1408,7 @@ function fxFromCC(d1,d2){
 // Intermédiaire : un seul son par instrument (pas de mélange accords, cordes/arpège, mélodie),
 // les 3 instruments côte à côte, et moins de réglages techniques.
 const IS_ANDROID=/Android/i.test(navigator.userAgent), LOOKAHEAD=IS_ANDROID?0.4:0.12; // avance de programmation, plus grande que le tampon audio
-const APP_VERSION="Version 45 · interface v2 · 31/12";
+const APP_VERSION="Version 49 · interface v2 · 31/12";
 const UI_LEVEL = "inter"; // fichier dédié à l'interface intermédiaire
 const INTER_HIDDEN_KNOBS=["mix","padMix"];
 function interClamp(){ if(UI_LEVEL!=="inter") return; S.p.mix=0; S.p.padMix=0; S.padType2=S.padType; if(S.melVoice==="plaque") S.melVoice=S.voice; }
@@ -1464,7 +1473,7 @@ function memLoad(i){
 }
 function memUi(flashI){
   document.querySelectorAll(".mem").forEach(b=>{ const i=+b.dataset.m; b.classList.toggle("full",!!localStorage.getItem(memKey(i))); });
-  if(flashI!=null){ const b=document.querySelector(`.mem[data-m="${flashI}"]`); b.classList.add("flash"); setTimeout(()=>b.classList.remove("flash"),400); }
+  if(flashI!=null){ const b=document.querySelector(`.mem[data-m="${flashI}"]`); if(b) b.classList.add("flash"); if(b) setTimeout(()=>b.classList.remove("flash"),400); }
 }
 // appui court = rappeler, appui long (1 s) = sauver
 const holdT={};
@@ -1797,34 +1806,57 @@ function init(){
 // Règle : l'écran ne fabrique aucun son lui-même. Il ne fait qu'appeler les fonctions globales
 // (onMidi, padCommand, setRhythm, memLoad/memSave, applyFx, onParam…), que l'appli native remplace.
 const V2_PADS=[["Rythme",0],["Tenu",1],["Arpège",2],["Couper",3],["Boucle",4],["Stop",5],["Annuler",6],["Effacer",7]];
-const V2_FACTORY=[
-  {name:"Nuit électro",icon:"🌙",set:{voice:"synth80",padType:"chaud",rhythm:"Trap",rhythmOn:true,fx:{filter:{on:true,amt:.35},delay:{on:true,amt:.3}}}},
-  {name:"Afro soleil",icon:"☀️",set:{voice:"kora",padType:"omni",rhythm:"Amapiano",rhythmOn:true,arp:{on:true,mode:"up",rate:4,oct:2}}},
-  {name:"Balade piano",icon:"🎹",set:{voice:"piano",padType:"cordes",rhythm:"Ballade",rhythmOn:false,kb:"split",melVoice:"piano"}},
-  {name:"Nappe planante",icon:"🌊",set:{voice:"verre",padType:"choeur",rhythm:"Ballade",rhythmOn:false,fx:{reverb:{on:true,amt:.7}}}},
-  {name:"Groove dancehall",icon:"🥁",set:{voice:"steel",padType:"orgue",rhythm:"Dancehall",rhythmOn:true}},
-  null];
+// 5 préréglages de départ (choisis par le fil de l'appli, 31/12) ; extrait = aperçu MP3 joué seulement en version web
+const V2_FACTORY=[{"name": "Nuit au piano", "icon": "🌙", "set": {"padType": "son_violons", "voice": "son_piano_steinway", "melVoice": "son_piano_steinway", "kb": "split", "rhythm": "Ballade", "rhythmOn": false, "variant": "leger", "tonic": 5, "voicingType": "doux", "arp": {"on": true, "mode": "alberti", "rate": 2, "oct": 1}, "p": {"tempo": 0.1, "chordVol": 0.36, "harpVol": 0.62, "melVol": 0.6, "drumVol": 0.6, "reverb": 0.5, "decay": 0.6, "arpSpeed": 0.5}, "fx": {"reverb": {"on": true, "amt": 0.25}}}, "extrait": "nuit-au-piano.mp3"}, {"name": "Néons", "icon": "🌆", "set": {"padType": "son_synthwave_nappe", "voice": "son_electro_pluck", "melVoice": "son_synthwave_cuivres", "kb": "split", "rhythm": "Disco", "rhythmOn": true, "variant": "normal", "tonic": 9, "voicingType": "doux", "arp": {"on": true, "mode": "updown", "rate": 4, "oct": 2}, "p": {"tempo": 0.52, "chordVol": 0.47, "harpVol": 0.52, "melVol": 0.52, "drumVol": 0.75, "reverb": 0.3, "decay": 0.3}, "fx": {"delay": {"on": true, "amt": 0.25}, "pump": {"on": true, "amt": 0.3}}}, "extrait": "neons.mp3"}, {"name": "Bossa en terrasse", "icon": "🍋", "set": {"padType": "son_guitare_classique", "voice": "son_guitare_classique", "melVoice": "son_flute", "kb": "split", "rhythm": "Bossa", "rhythmOn": true, "variant": "normal", "tonic": 7, "voicingType": "doux", "arp": {"on": true, "mode": "pouce", "rate": 2, "oct": 1}, "p": {"tempo": 0.58, "chordVol": 0.5, "harpVol": 0.58, "melVol": 0.52, "drumVol": 0.7, "reverb": 0.3, "decay": 0.45}}, "extrait": "bossa-en-terrasse.mp3"}, {"name": "Cathédrale", "icon": "⛪", "set": {"padType": "son_orgue_eglise_doux", "voice": "son_electro_pluck", "melVoice": "son_voix_femme_ah", "kb": "split", "rhythm": "Trap", "rhythmOn": true, "variant": "normal", "tonic": 3, "voicingType": "doux", "arp": {"on": true, "mode": "down", "rate": 2, "oct": 2}, "p": {"tempo": 0.8, "chordVol": 0.45, "harpVol": 0.52, "melVol": 0.58, "drumVol": 0.8, "reverb": 0.5, "decay": 0.4}, "fx": {"reverb": {"on": true, "amt": 0.35}}}, "extrait": "cathedrale.mp3"}, {"name": "Fin de soirée", "icon": "🕺", "set": {"padType": "son_piano_fm", "voice": "kalimba", "melVoice": "son_saxophone", "kb": "split", "rhythm": "Amapiano", "rhythmOn": true, "variant": "plein", "tonic": 10, "voicingType": "doux", "arp": {"on": true, "mode": "marches", "rate": 4, "oct": 2}, "p": {"tempo": 0.52, "chordVol": 0.45, "harpVol": 0.5, "melVol": 0.52, "drumVol": 0.75, "reverb": 0.35, "decay": 0.4}}, "extrait": "fin-de-soiree.mp3"}];
+const V2_ART={"Nuit au piano":"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAEAAAAAoCAIAAADBrGu+AAACjUlEQVR4nGPk4jNgGGiwatn5sChD8vQycvGRqRMX+PpmNbdIKLVMW7XsHAMDQ1iUES67mBgZGNHQqmXn4CQZiEckjDyNWJG3293wKGNcsgwMDIw8/MaUh9Pn1yt5RcMpNwcNMDGzIHP//f2DRQ1VwolPNIIYZSuWnkHmfn69ElOQkYHx3cOp7x5ORXM9xD9YjOUVMKV6yJEBli85FRljxsDA8PbBZAYGBhGlfFwq///7h8xl5BMwo7XjiAdvHkxiwOt6KPj3H87EkoQ+vlqGKw0sW3KSihkUDUFcTwxA1sXCyMiIJi0oHoMpCAExsZa4pOgJkN3AxMDASCp6/3IJGbqIQCR4AY6YGEkHQhJxZOhCA0sWH0MTISkGEIYICVkT1PD2xUJhiXjK1eAHL+71wtl48jELA0rxyigsZEOJrdQFz+/1wNlY/cDKwIomwsTISDJauOgwGbqIQVLKZXCXvbk3Ec2tbIzsWHSJCNtTLwSpA57d7UTmSimX41HMKCriQEW75y/Yn5jgSEUDCQJGMRES7Hv5bLa4VCrtXEMGYBQXcRpoN2AHL57NkpBKI6iMCWu9/uLZrBfPZkEYaOI0a0mgIwnpdIJq5i7Yyygh6kKH4ISAOfN3pyS6UtdMRkkxKptIZ8DCSFojZNAB7HmAVDRr3k6Cap4+mUat7IFsHaO0uAemt2bO3Z6e7En/4CQDYO8TZyR7MTIwPnk8hU4lDl5EwBmyEl4DHYgUARZGBqaBdgNFgEVO4NJAu4EyUJGX8vXDk68fnogIScIRJheCiFRMiV5SLRra6YeBYYhnAIZRDww8GPXAQAOEBx7eO/3w3umUGO+H905jctEAfsWU6CXVomEUA0MUjHpgoAEAhwMntS+mDQoAAAAASUVORK5CYII=","Néons":"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAEAAAAAoCAIAAADBrGu+AAAC90lEQVR4nM1YTWgTQRR+k2zBLgha0kMDVjCIORgxKvXQaEVtRKFKQJGiKKYGPOQgFOJFsAcv7dmDFxVFreBhFaFgVPCnh0TFgnjooXuwZ0mxEK96mDqZzuzP7LxZ40dZ3rx9P9+8eW82lAxuKEAM+P7tw9adB1SUSJAd9oie5+LXt9ldh4yS0QHJbzyMDPFl4c2e/JF/4yWDDG8q4qMYxPznl4V9x9TtyWjfcXzW+se54tAJfBwNkJP9Y11JbAqWnUxquM3OO+OFknE2fHwAUElByunTgurO+6cTB8/EwisGkOqWs93mgIJlJ61uc+hg+vXDa0fPRzImN7ZdiIPKVP3+VPFifPYMZHp7WcNNHbV3rZmRvvjia95Cwai+aHUW7WRt7idb3RozvBnDM1B+1AIAaPvGrD5ZBYC754xtgzzOVU3FGr/dCjf6i9krZvZAnu2+aiTQqZkI7Cme1wzsgdT3TuKjjF5f0XN8dXMzMrVlJ0zMQFvzJsBnN3AL5S+tBExtMIYvry7cQx2C1Yu+hRYf9GPce3EFtOwE9gQGi5oDQLFcx52Age+Abv9QIAkYmIFfn1IYdxvbQv/Tr1ENWLAc9H+hJihVdz/8aEJK76kY338DuqR56jKzAGOBvco2eAMheCLtVtJuhZKgf4rUS26JhuYF+qQBqQAAabdCXzGBPmkQJijm5amm3QppZJcUPeWa0WKwkvO1l5Whbz1ThGJdC5XckpNxBJnWxsk4rNhOxmEFY7Knksr0HCI5Cqn9uK1tgK2pvyB7xhJkDPhKyVULqCyV11qIPzLhTKlSXvLD5NkeGMuA7DzPJqTIQE9OqGXwEtYfetzLUGKkkV2KxDXSZlQ0Gil4A8uvoUMDeWo0QHuaxZEnWxgMgXBnBlhEof+YMlSjaIZxlKmSgZ4cW3teLH5KufbGlSp8LP4FJj0eQi+BVzvJygRd4IlGMubvcj1j9o2y/KiDz0cqpvLztOT4whwzJQCQ39mGYB3wc9LvlYaLqWh/AFnvJWsF/JMtAAAAAElFTkSuQmCC","Bossa en terrasse":"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAEAAAAAoCAIAAADBrGu+AAACFUlEQVR4nGPM2/eBYSgDFhamgXYCZWA4eIARl1yrsDcyt/rtVtq7h2TAWH/sI1aJBkFvLILvB50fGJtPfMIUreH3wqWh5eM2WrqHZMDYfgrdAxW8OF0PAR2fB5EfWFiZceYBXIAMLbQD5JRCVCm48hVbJ96vptwcfKUQTj2ka4GDbPkWODtfsRXCmPqwhmwD6RED6bIt+BUg+2rmY9I8wzj36ldM0SQmd1wa5v3bSaTRSdLNJDkF3aKntcQoY1x4HYsHGBgY4hiw+GERA2HXx0lS5G4slj7H5xPGpTe/4ZKL+ueGzF3GtAunSvEmMlxGBlj2sg5NhHHVHZweIAhCRch3d2XChvYFAWRrX/0G6hNySiE4WP+unmy9DAwbKNEOL0gGsjVKFaspigFK7aaG1SwZ045RbgoZIIqBgSpWD/HuDJEe2FfhSFAElyB+Zbi0EGkjAwMD450P/5069mM1Aqs48QC/CVE3spZpTKPEfAhgwmUHha6nigl4ADxChmoegIcOy6WAG3DRN8s2wNkiUQE0FZ/DwAC3mhJzhmoMwMGQ9wAL1U3kEpkkl8fAwMDwaJKcXN4jBoZJDAwM397kUd0iCGC8k4doM1OevuXyHuGy6dEkOWT1HR2TUuTkKLd3NAnBgPJEgp01nN1USsCAxQA8/VAIGD+cQNTn9KwHqCU+5PPAqAcGGrAMhnQ8ouuBUQ8MNAAAplDW7XCiLIIAAAAASUVORK5CYII=","Cathédrale":"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAEAAAAAoCAIAAADBrGu+AAAEsUlEQVR4nO1YTWzbZBh+nCbd5vHTg0W3A6lYI5Hu0IHVtR3y+EmH0VZv5IAiUQ5EiFOFDAgPyo8i0QN0UrTR75BTD+VSUJhQ6aIJmTZFrWk7DqbtgaUogJqBVCCHSRSLtdng8CWumyzZYqcrFXtkKc77fc+b5/ve9/P7xoyX47GT4dpuAU7hZhhmuzU4gntny9+iCCyNrSpDYqn9wthMzX/LXUNfS2OrD5+65+Spx5QhqIYMwFADda4HlsZWC1NEAHyq5/0fXqnVjzIHGg+XWjuPHCyyzM1+X9lRfdcnIkuAvHQKQw246xpTX/xpWlozvKhyABIXZis7vE0NLgYoukqZ1F3pTPPKXf9NZIms6aohr088byVa1bc8ey8AVcyqYlY6eaSCwyo0+Pa1Wye1d7ZU2JVv5y6XGt2BEZElo6OjSc4LQOKHE3qYDgWyGVZMbkwNRuin0auxMUFUuYuJuVKHVWnYtAArc3Lqknn/1OMd5fhUvazpVG69e9+XDfXmqHUBi7IE4GDwvrXcChsTAOTk9Amps2gN1WpwMQWUYxZ9be9sYSy4PvmCObTLs38tt6JxUZTHWm5ll2c/gD4iv+cjAKzebGjYOAPlmKVGawoe7+7gUz3U/m7zYL8/HkmFNC5Kr35/3FADZkb5JCOdYOsGm/uI/MGPrwLgUz3HuzucaMhHoK3DX2HbitDW4aesi/d7qEXjolK/F8CHP71G1zAgkyJWK0kAaM3wAAZk8k7z4IYaBxpct7P00iHKIgJvbj+V9faBjwZkwsYEo1cz7RI/DMBQA+kEW+pW1vRnTrTb1uACw8BGMS7DGpDJolcHwMaESCr0YgLL6fjlWLac+k0ObWmw2QuZrDM/vw7grYfOWUfpGjzpuGlZTsfXU+EiJ5R7Bnh6cxZUpcFmL2Sy/rr2K4BIKoTe/JCvMGc5vYnikwwAQD61ItAsg4dtyKAUpxGgT3QUdh2FwwoAyFoptCDQaoDCaQbQR2QdI/YjYCf5cOuUTejhJl9muZBFTb7QlpwBsxeqmluRldDDgWwmyXk/ltDkC7WohI0JPslozfD0uqlDexrydaBqMsMwDDOp6rS19CgZKquVJAw1QNUXlWTrs3VEGfYoGXqv+0cmVd22BqdngGI96l306m0hzjACrJis18LWlq6P5BvsgRiMXq2B9cKLN7xREJzNKBA5Jxqc1QGG4VM9osrRE3zVyDTsbQKwJmyot6KPyA17m64a+b0/e+X0kyL/9VffOdHgNALnrpx+wv8oCn0O8AcgZcLcTVlCVsGDUQCRVKjfH/98zz/EVvZbNTitAwCmxucViOmEalpo75CHGhCyCr197m/X+axCm7xIKhQMBqfG523/Ka9NHaCYHp9XIE6Pz1/69HdLHcCemZcMy7Tzu28AGPzlzc923wgGg9Pj805eKNQsAhTaxMLRY48oQ7eYFrpWd/TYIQJoEwsOX4jkI+DERRG0iQUAYhcBEH1ZBdA52whLRoksEQrTaoWaRcDEN8lFAApEAEIXgEMAsQ7V6k1ULc9AKWaSizZYNjTUPgJ3DFTD//Xt9H8nAlt1Bu4AqAZGFLq3WYgz7PgzcHcB2427C9hu/Atr1btNe/ayfAAAAABJRU5ErkJggg==","Fin de soirée":"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAEAAAAAoCAIAAADBrGu+AAADNElEQVR4nGPkZ5VjoCVYun5adGAW7cxnYWRgpJ3pEEBTK4a8B5iYGBipi9KLc5gYGN/9ur/98Kb04hwRETk4GyJOXesYRViVaBEwWw5vwBT0sQ2gukVMTIxURq9/3d1yeMOGDbsYGBjMzXUZGBjg7C2HN6QUZ1HXOkZxNlXqBsnGQ2vxK/C3C6aidUyMDIzURVjDHplNZRul2NSpGB4MDAzrDq3GryDILpSK1lE/BvCEPYRNZRtl2bWoGB42fCL5m6fgV+Nb185x8CK1bKRmDNjwiTDgDXs4+4e9PtXslWfXoUpIWPEJwdnHPr1beXAZpppw+6hv9rpwLtfBy5TbS4Wa2IpPCNn1y14dZMJRFjExMCYbGcNVfrPX/WavS2lNrMSuR0kAmPMJoImc/PQBKuX2HEV8lySE8dleG00L78GrZDuAUYXDgDydprx8mIKnP3+Cyro+xSK7WxrC+GiniSnLf+g6Gc4gMxNjdf2Zz5/hCrBaBpcVOHQDU/ajnSYZLiHHAya8vJjWn/38BVkNfg8wMjAKHrqJqeCDnQbJ7tHgMMY0CBcw5OXGKn7+81cUZa6PcJlwfjdKB/CtnRpWZcKHbhHpJBJiAJfrGVCDFlfwk6TyrZ0aka5iYWJkIuhLPR4OPLKXvvwgxhAIQFMpdvjuK1tlrCrf2KlCFBAykJAX8bv+8pefmFrwqMdULH74Hh71r2yVKcrEujzseEy/8uUXFi0u+Byk63IPU4vE4ft4tLy0VcKbhHAEmBYPKx5DGRgYrn35jUsvfoBVl9ThB89sFXBpeWGrCFGDxTSs3iLoegZsiYFg+qFQ4zNbBSwajbhskBWpcxOVHW9+/YdVXN0ZS+mORfte7L2oxzayxGiXPfIYzmb8fwfhAU2Lb3B2wGs3OPvIyXY4u6IDYZB3jy2Ck1ABZ1YePgJnbxDdhdUR109wEdRLjL3EFn+DFox6YKABo4aIEZyDK11q3qiDs0W2nIWzByo/vPFBtN+GfAyMemCgAaPNif9wDnLaIiY/UAIoyUvI+WHIx8CoBwYaMFb8R6QzXGUtcn5Abi/hAj02iPRNappGzg8lR7D315HbaUM+BgCzagmSFNPNNAAAAABJRU5ErkJggg=="};
+const V2_OLD_NAMES=["Nuit électro","Afro soleil","Balade piano","Nappe planante","Groove dancehall","Groove du soir"];
 let v2cur=-1, v2padsOk=false;
 function v2el(tag,cls,html){ const e=document.createElement(tag); if(cls) e.className=cls; if(html!=null) e.innerHTML=html; return e; }
 function v2memName(i){ try{ return JSON.parse(localStorage.getItem("ruthichord-v2name-"+i)); }catch(e){ return null; } }
+function v2base(){ const base={voice:S.voice,sub:S.sub,p:{...S.p},rhythm:S.rhythm,rhythmOn:false,mode:S.mode,tonic:S.tonic,latch:false,arp:{on:false,mode:ARP.mode,rate:ARP.rate,oct:ARP.oct},padType:S.padType,padType2:S.padType,drumSrc:S.drumSrc,variant:S.variant,fill:false,voicingType:S.voicingType,kb:S.kb,melVoice:S.melVoice,fx:JSON.parse(JSON.stringify(FX))};
+  for(const k in base.fx) base.fx[k].on=false; return base; }
+function v2factoryWrite(i,f){ const m=v2base(), s=f.set;
+  for(const k in s){ if(k==="fx"){ for(const q in s.fx) if(m.fx[q]) Object.assign(m.fx[q],s.fx[q]); } else if(k==="arp") Object.assign(m.arp,s.arp); else if(k==="p") Object.assign(m.p,s.p); else if(k!=="extrait") m[k]=s[k]; }
+  localStorage.setItem("ruthichord-v2extrait-"+i,f.extrait||"");
+  m.padType2=m.padType;
+  localStorage.setItem(memKey(i),JSON.stringify(m)); localStorage.setItem("ruthichord-v2name-"+i,JSON.stringify({name:f.name,icon:f.icon,factory:f.name})); }
+// Ordre des tuiles : liste de numéros de mémoire (ruthichord-mem-N), autant qu'on veut.
+function v2order(){ let o=null; try{ o=JSON.parse(localStorage.getItem("ruthichord-v2order")); }catch(e){}
+  if(!Array.isArray(o)){ o=[]; for(let i=0;i<6;i++) if(localStorage.getItem(memKey(i))) o.push(i); } return o.filter(i=>localStorage.getItem(memKey(i))); }
+function v2orderSet(o){ localStorage.setItem("ruthichord-v2order",JSON.stringify(o)); }
 function v2seed(){
-  if(localStorage.getItem("ruthichord-v2seeded")) return;
-  const base={voice:S.voice,sub:S.sub,p:{...S.p},rhythm:S.rhythm,rhythmOn:false,mode:S.mode,tonic:S.tonic,latch:false,arp:{on:false,mode:ARP.mode,rate:ARP.rate,oct:ARP.oct},padType:S.padType,padType2:S.padType,drumSrc:S.drumSrc,variant:S.variant,fill:false,voicingType:S.voicingType,kb:S.kb,melVoice:S.melVoice,fx:JSON.parse(JSON.stringify(FX))};
-  for(const k in base.fx){ base.fx[k].on=false; }
-  V2_FACTORY.forEach((f,i)=>{ if(!f||localStorage.getItem(memKey(i))) return;
-    const m=JSON.parse(JSON.stringify(base)); const s=f.set;
-    for(const k in s){ if(k==="fx"){ for(const q in s.fx) Object.assign(m.fx[q],s.fx[q]); } else if(k==="arp") Object.assign(m.arp,s.arp); else m[k]=s[k]; }
-    m.padType2=m.padType; if(!VOICES[m.melVoice]) m.melVoice=m.voice;
-    localStorage.setItem(memKey(i),JSON.stringify(m)); localStorage.setItem("ruthichord-v2name-"+i,JSON.stringify({name:f.name,icon:f.icon})); });
-  localStorage.setItem("ruthichord-v2seeded","1");
-}
-function v2presetsUi(){
-  document.querySelectorAll("#v2 .ps").forEach(t=>{ const i=+t.dataset.m; let m=null; try{ m=JSON.parse(localStorage.getItem(memKey(i))); }catch(e){}
-    const nm=v2memName(i)||{name:"Mémoire "+(i+1),icon:"⭐"};
-    t.classList.toggle("empty",!m); t.classList.toggle("cur",i===v2cur&&!!m);
-    t.innerHTML = m ? `<i>${nm.icon}</i><b>${nm.name}</b><small>${(VOICES[m.voice]||{}).name||""} · ${m.rhythmOn?m.rhythm:"sans rythme"}</small>`
-                    : `<i>＋</i><b>Nouveau</b><small>appui long = enregistrer</small>`; });
-}
+  if(localStorage.getItem("ruthichord-v2seed2")===V2_SEED_VER) return;
+  const fresh=!localStorage.getItem("ruthichord-v2seeded")&&!localStorage.getItem("ruthichord-v2seed2");
+  const bumped=[];
+  V2_FACTORY.forEach((f,i)=>{ const nm=v2memName(i), has=localStorage.getItem(memKey(i));
+    // on ne remplace que les tuiles de départ jamais modifiées (nom d'origine, pas réenregistrées)
+    const untouched = !has || (nm && (nm.factory ? nm.factory===nm.name && !nm.edited : V2_OLD_NAMES.includes(nm.name)));
+    if(fresh||untouched) v2factoryWrite(i,f); else bumped.push(f); });
+  const o=v2order();
+  // tuile de départ dont la place est prise par une tuile d'Arthur : ajoutée à la suite, sans rien écraser
+  bumped.forEach(f=>{ if(o.some(k=>(v2memName(k)||{}).factory===f.name)) return; let n=V2_FACTORY.length; while(localStorage.getItem(memKey(n))) n++; v2factoryWrite(n,f); o.push(n); }); for(let i=0;i<V2_FACTORY.length;i++) if(!o.includes(i)&&localStorage.getItem(memKey(i))) o.splice(i,0,i); v2orderSet(o.filter(i=>localStorage.getItem(memKey(i))));
+  localStorage.setItem("ruthichord-v2seeded","1"); localStorage.setItem("ruthichord-v2seed2",V2_SEED_VER); }
+const V2_SEED_VER="3";
+function v2tileHtml(i){ let m=null; try{ m=JSON.parse(localStorage.getItem(memKey(i))); }catch(e){}
+  const nm=v2memName(i)||{name:"Ma scène",icon:"⭐"}; const v2sn=k=>k?((window.SONS&&SONS[k]||VOICES[k]||{}).name||(String(k).startsWith("son_")?(s=>s.charAt(0).toUpperCase()+s.slice(1))(String(k).slice(4).replace(/_/g," ")):"")):""; const vn=v2sn(m&&m.melVoice&&m.kb==="split"?m.melVoice:m&&m.voice)||v2sn(m&&m.voice);
+  const sub=`${vn} · ${m&&m.rhythmOn?m.rhythm:"sans rythme"}`;
+  if(nm.factory&&V2_ART[nm.factory]) return `<span class="art" style="background-image:url(${V2_ART[nm.factory]})"></span><b>${nm.name}</b><small>${sub}</small>`;
+  return `<i>${nm.icon}</i><b>${nm.name}</b><small>${sub}</small>`; }
+function v2presetsUi(scrollEnd){
+  const ps=$("v2presets"); ps.innerHTML=""; const o=v2order();
+  o.forEach(i=>{ const t=v2el("button","ps"+(i===v2cur?" cur":""),v2tileHtml(i)); if(t.querySelector(".art")) t.classList.add("pix"); t.dataset.m=i; ps.appendChild(t); v2tileBind(t,i); });
+  const nw=v2el("button","ps empty","<i>＋</i><b>Nouveau</b><small>garde les réglages actuels</small>"); ps.appendChild(nw); v2tileBind(nw,null);
+  if(scrollEnd) ps.scrollTo({left:ps.scrollWidth,behavior:"smooth"}); }
+function v2tileBind(t,i){ let tm=null,long=false,x0=0,y0=0,moved=false;
+  t.addEventListener("pointerdown",e=>{ long=false; moved=false; x0=e.clientX; y0=e.clientY; if(i==null) return;
+    tm=setTimeout(()=>{ if(moved) return; long=true; memSave(i); const nm=v2memName(i)||{name:"Ma scène",icon:"⭐"}; nm.edited=true; localStorage.setItem("ruthichord-v2name-"+i,JSON.stringify(nm)); v2cur=i; v2presetsUi(); toast("« "+nm.name+" » remplacé par les réglages actuels"); },800); });
+  t.addEventListener("pointermove",e=>{ if(Math.abs(e.clientX-x0)>10||Math.abs(e.clientY-y0)>10){ moved=true; clearTimeout(tm); } });
+  ["pointercancel","pointerleave"].forEach(ev=>t.addEventListener(ev,()=>{ clearTimeout(tm); moved=true; }));
+  t.addEventListener("pointerup",()=>{ clearTimeout(tm); if(long||moved) return;
+    if(i==null){ const o=v2order(); let n=6; const used=new Set(o); for(let k=0;k<200;k++) if(!used.has(k)&&!localStorage.getItem(memKey(k))&&k>=V2_FACTORY.length){ n=k; break; }
+      memSave(n); localStorage.setItem("ruthichord-v2name-"+n,JSON.stringify({name:"Ma scène "+(o.length+1),icon:"⭐"})); o.push(n); v2orderSet(o); v2cur=n; v2presetsUi(true); toast("Nouvelle tuile créée"); return; }
+    memLoad(i); v2cur=i; v2presetsUi(); v2preview(i); });
+  t.addEventListener("contextmenu",e=>e.preventDefault()); }
 function v2pianoBuild(){
   const p=$("v2piano"); p.innerHTML=""; const base=kbBase; let w=0; const blacks=[];
   for(let n=base;n<=base+24;n++){ const pc=n%12, black=[1,3,6,8,10].includes(pc);
@@ -1931,18 +1963,20 @@ function setupV2Ui(){
   $("v2kmode").onclick=()=>$("knobModeBtn").click();
   v2knobsBuild();
   // préréglages = mémoires 1 à 6 (appui = rappeler, appui long = enregistrer)
-  v2seed(); const ps=$("v2presets");
-  for(let i=0;i<6;i++){ const t=v2el("button","ps"); t.dataset.m=i; ps.appendChild(t); let tm=null,long=false;
-    t.addEventListener("pointerdown",()=>{ long=false; tm=setTimeout(()=>{ long=true; memSave(i); const old=v2memName(i); if(!old) localStorage.setItem("ruthichord-v2name-"+i,JSON.stringify({name:"Ma scène "+(i+1),icon:"⭐"})); v2cur=i; v2presetsUi(); t.classList.add("flash"); setTimeout(()=>t.classList.remove("flash"),500); toast("Préréglage enregistré"); },700); });
-    t.addEventListener("pointerup",()=>{ clearTimeout(tm); if(!long){ if(localStorage.getItem(memKey(i))){ memLoad(i); v2cur=i; v2presetsUi(); toast((v2memName(i)||{name:"Mémoire "+(i+1)}).name); } else toast("Appui long pour enregistrer ici"); } });
-    t.addEventListener("pointerleave",()=>clearTimeout(tm)); t.addEventListener("contextmenu",e=>e.preventDefault()); }
-  v2presetsUi();
+  v2seed(); v2presetsUi();
   v2pianoBuild(); v2pianoInput();
   setupV2Loops();
   setInterval(v2tick,60); v2tick();
 }
 
 function micUi(){ const b=$("micBtn"); if(b) b.classList.toggle("on",!!S.mic); }
+
+// Aperçu audio des tuiles de départ, en version web seulement (la page n'a pas les sons de la banque) ; dans l'appli, le vrai moteur joue.
+let v2audio=null;
+function v2preview(i){ const nm=(v2memName(i)||{name:"Préréglage"}).name; if(v2audio){ v2audio.pause(); v2audio=null; }
+  const f=localStorage.getItem("ruthichord-v2extrait-"+i); const nmo=v2memName(i)||{};
+  if(window.Natif||!f||nmo.edited){ toast(nm); return; }
+  v2audio=new Audio("tuiles/"+f); v2audio.play().catch(()=>{}); toast(nm+" · aperçu"+(f==="cathedrale.mp3"?" · voix : Producer Space (CC0)":"")); }
 
 // ===== Mode Boucles (maquette K, 31/12) =====
 // L'écran appelle l'API de boucle du moteur natif (natif.js) : loopLayers, loopMute, loopSolo, loopVol, loopRemove,
@@ -2047,13 +2081,201 @@ function setupV2Loops(){
   $("v2tbRec").onclick=pad(4); $("v2tbStop").onclick=pad(5); $("v2tbUndo").onclick=pad(6); $("v2tbClr").onclick=pad(7);
   $("v2tbMic").onclick=()=>$("micBtn").click(); $("v2tbExp").onclick=()=>$("exportLoop").click();
   document.querySelectorAll("#v2 .md[data-mode]").forEach(b=>b.onclick=()=>{ if(b.dataset.mode==="moog"){ toast("Mode Moog : bientôt"); return; } v2setMode(b.dataset.mode); });
-  let sx=null,sy=0; [sec,$("v2instr"),$("v2presets")].forEach(z=>{
+  let sx=null,sy=0; [sec,$("v2instr")].forEach(z=>{
     z.addEventListener("pointerdown",e=>{ if(e.target.closest("select,input,button")){ sx=null; return; } sx=e.clientX; sy=e.clientY; });
     z.addEventListener("pointerup",e=>{ if(sx==null) return; const dx=e.clientX-sx, dy=e.clientY-sy; sx=null; if(Math.abs(dx)>90&&Math.abs(dx)>2*Math.abs(dy)) v2setMode(v2mode==="omni"?"loop":"omni"); }); });
   setInterval(v2loopTick,60);
 }
 
 init();
+</script>
+<style>
+/* Une couleur par mode, même palette (demande d'Arthur, 31/12). Omnichord : inchangé, fond rouge. */
+/* ----- Boucles : fond crème, rouge et or par-dessus ----- */
+#v2.loopmode{--creme:#9e1215;--ivoire:#c8191c;--rouge:#fffaf0;--trait:rgba(158,18,21,.45);background:#f1e6cd;color:#5e0b0d}
+#v2.loopmode .piano{--creme:#f1e6cd;--ivoire:#fffaf0;--rouge:#c8191c}
+#v2.loopmode .card{background:rgba(255,250,240,.65);border-color:rgba(158,18,21,.3)}
+#v2.loopmode :is(.chip,.md,.lbtn button,.chips .c,.seg button,.lc button,.beats i,.tb.mic,.tlempty){border-color:var(--trait)}
+#v2.loopmode :is(#v2deg,.lh small,.knobs2,.tb.mic small){color:#7a2a2a}
+#v2.loopmode .chip.w,#v2.loopmode .chip.on,#v2.loopmode .md.on{border-color:var(--ivoire)}
+#v2.loopmode :is(.pad,.tb,.md.on){box-shadow:0 4px 0 #7d0c0f}
+#v2.loopmode :is(.pad,.tb) small{color:#f7d9cf}
+#v2.loopmode :is(.pad.on,.tb.on) small{color:#6e4a10}
+#v2.loopmode .pad.lp{background:#9e1215}
+#v2.loopmode .pad.kill{background:#5e0b0d;color:#f1e6cd;box-shadow:0 4px 0 #2b0506}
+#v2.loopmode .pad.on{background:linear-gradient(180deg,#f6e3b0,var(--or));color:#5e0b0d;box-shadow:0 4px 0 #a47a1e}
+#v2.loopmode :is(.tb,.pad).rec{background:#5e0b0d;color:#fffaf0}
+#v2.loopmode .pad.rec{box-shadow:0 0 0 3px var(--or) inset,0 4px 0 #2b0506}
+#v2.loopmode .tb.live{background:#5e0b0d;color:#fff;box-shadow:0 0 0 3px var(--or) inset,0 4px 0 #2b0506}
+#v2.loopmode .tb.mic{background:transparent;color:#9e1215;box-shadow:none}
+#v2.loopmode .chips .c.sv,#v2.loopmode .lc button.on,#v2.loopmode .lbtn button.on{background:var(--or);color:#5e0b0d;border-color:var(--or)}
+#v2.loopmode .ruler{border-color:var(--trait);opacity:1}#v2.loopmode .ruler span{border-color:var(--trait)}
+#v2.loopmode .track{background-color:rgba(94,11,13,.08);background-image:repeating-linear-gradient(90deg,rgba(94,11,13,.16) 0 1px,transparent 1px 6.25%)}
+#v2.loopmode .pst{background:rgba(158,18,21,.12)}#v2.loopmode .pst.ok{background:#9e1215}
+#v2.loopmode .lst b{color:#9e1215}
+#v2.loopmode .zlb{background:rgba(158,18,21,.2)}
+#v2.loopmode .ph{background:#c8191c;box-shadow:0 0 8px rgba(200,25,28,.6)}
+#v2.loopmode :is(input[type=range]){accent-color:#c8191c}
+#v2.loopmode .track em{background:linear-gradient(180deg,#f0cf78,var(--or))!important;color:#5e0b0d;box-shadow:inset 2px 0 0 #9e1215}
+#v2.loopmode .track em.nt{background:#c8191c!important;box-shadow:none}
+#v2.loopmode .track svg path{stroke:rgba(158,18,21,.5)}
+/* ----- Moog : fond rouge très foncé ----- */
+#v2.moogmode{background:linear-gradient(180deg,#3a0709,#240405)}
+#v2.moogmode .card{background:rgba(255,250,240,.06);border-color:rgba(217,168,54,.35)}
+#v2.moogmode .pad.kill{box-shadow:0 0 0 2px rgba(241,230,205,.4) inset,0 4px 0 #160203}
+#v2.moogmode .bk{background:linear-gradient(180deg,#74161a,#2b0506)}
+
+</style>
+<script>
+// Boucles en couches : UNE logique pour la page web et pour l'appli Android.
+// À charger en dernier. La page web l'installe seule ; dans l'appli, natif.js l'installe avec son « hôte » (moteur, micro, fichiers).
+// Règles : une superposition = une seule couche, quel que soit le nombre de tours ; chaque couche tient son propre accord ;
+// ce qu'on joue garde le son choisi à ce moment dans l'Omnichord ; la boucle ne coupe jamais ce que les doigts tiennent.
+"use strict";
+window.installeBoucle=function(H){
+const JOUE=["chord","note","pluck","arp","moog"], AVANCE=.07;
+if(!H){ // ---- hôte web ----
+  let at=null, force=1; const quand=()=>at??ctx.currentTime, brut=playVoice, couche0=padLayer;
+  playVoice=function(v,m,vel,level,t0,bus){ if(level*force>.001) brut(v,m,vel,level*force,t0||quand(),bus); };
+  padLayer=function(type,level,t,n,b){ couche0(type,level*force,t,n,b); };
+  playBoth=function(m,vel,t){ const x=S.p.mix; t=t||quand(); if(x<.98) playVoice(VOICES[S.voice],m,vel,Math.cos(x*Math.PI/2),t); if(x>.02) playVoice(VOICES[S.sub]||VOICES.cordes,m,vel,Math.sin(x*Math.PI/2),t); };
+  const CL="ruthichord-boucles2", tout=()=>{ try{ return JSON.parse(localStorage.getItem(CL)||"{}"); }catch(e){ return {}; } }, range=o=>{ try{ localStorage.setItem(CL,JSON.stringify(o)); return true; }catch(e){ return false; } };
+  H={ quand, a:(t,g,fn)=>{ at=t; force=g; try{ fn(); } finally { at=null; force=1; } },
+    capture:fn=>{ const k=padVoices; padVoices=[]; try{ fn(); return padVoices; } finally { padVoices=k; } },
+    fin:(l,t)=>l.forEach(v=>{ if(v.lfo){ v.o.stop(t+1.6); return; } const g=v.g.gain; if(g.cancelAndHoldAtTime) g.cancelAndHoldAtTime(t); else g.cancelScheduledValues(t); g.setTargetAtTime(0,t,v.slow?.25:.06); v.o.stop(t+1.5); v.o2.stop(t+1.5); }),
+    recale:()=>{}, compte:fn=>fn(), annule:()=>{}, synthe:null, voix:null,
+    ecrit:(id,j)=>{ const o=tout(); o[id]=j; return range(o); }, lit:id=>tout()[id]||"", ids:()=>Object.keys(tout()), efface:id=>{ const o=tout(); delete o[id]; range(o); } };
+}
+const V=H.voix;
+// ---------- État ----------
+L.base=[]; L.layers=[]; L.events=[]; L.dub=null; L.state="idle"; L.mesures=0; L.decompte=false;
+let depart=0, file=[], horloge=null, compte=0, longueur=0, attente=0, guide=null, coupeMoi=false, dessin=null;
+const couches=()=>[L.base,...L.layers], pleines=()=>couches().filter((l,i)=>i||l.length||l.clip!=null), DE=new WeakMap(), VU=new WeakMap(); // DE : couche d'un événement ; VU : instant où on l'a joué
+const gainDe=l=>couches().some(x=>x.solo)&&!l.solo||l.mute?0:(l.vol??1), chantees=()=>couches().filter(l=>l.clip!=null), tourne=()=>L.state==="play"||L.state==="dub";
+const doigt=()=>S.held!=null&&S.held!=="boucle", aMoi=()=>doigt()||(S.held==null&&latchOn()), ordre=l=>l.sort((a,b)=>a.t-b.t);
+const redessine=()=>{ if(!dessin) dessin=setTimeout(()=>{ dessin=null; loopUi(); },150); };
+function refaire(){ L.events=[]; couches().forEach(l=>{ ordre(l).forEach(e=>{ DE.set(e,l); L.events.push(e); }); }); ordre(L.events); guide=couches().find(l=>gainDe(l)&&l.some(e=>e.type==="chord"))||null; if(guide!==meneur) meneur=guide; }
+let meneur=null;
+const arpDans=()=>couches().some(l=>l!==L.dub&&gainDe(l)&&l.some(e=>e.type==="arp"));
+// ---------- Accords : chaque couche tient le sien ----------
+function lacheCouche(l,t){ if(l.tenus&&l.tenus.length) H.fin(l.tenus,t); l.tenus=[]; l.accord=null; if(l===guide&&S.held==="boucle"){ S.held=null; renderChord(); } }
+function mene(l){ const e=l.accord; if(!e||aMoi()) return; S.chord=e.a; S.curV=e.v||computeVoicing(e.a); S.held="boucle"; S.silenced=true; S.chordPlayed=true; renderChord(); drawStrings(); } // le rythme et les cordes suivent la boucle si les doigts sont libres
+function accorde(l,e,t){ lacheCouche(l,t); const c=S.chord, v=S.curV; S.chord=e.a; S.curV=e.v||computeVoicing(e.a);
+  if(S.padSound){ const up=voicing(S.chord), b=padBass(S.chord), ns=b==null?up:up.concat([b]), mix=S.p.padMix, duck=(S.rhythmOn&&S.autoChords)?.45:1, k=duck*Math.min(1,Math.sqrt(4/Math.max(1,up.length)));
+    l.tenus=H.capture(()=>{ padLayer(S.padType,Math.cos(mix*Math.PI/2)*k,t,ns,b!=null); padLayer(S.padType2,Math.sin(mix*Math.PI/2)*k,t,ns,b!=null); }); }
+  S.chord=c; S.curV=v; l.accord=e; }
+function finDoigts(){ if(S.held==="boucle") return; stopPad(); downKeys.clear(); S.held=null; S.silenced=true; renderChord(); }
+// ---------- Enregistrer ce qu'on joue ----------
+rec=function(type,a,b,plus){ if(L.replaying||!ctx) return; const t=(plus&&plus.at)||ctx.currentTime;
+  if(type==="release"){ if(S.latch) return; if(tourne()) queueMicrotask(()=>{ if(guide&&tourne()) mene(guide); }); }
+  const ev=x=>{ const e={t:x,type,a,b}; if(JOUE.includes(type)) e.s=snap(); if(type==="chord") e.v=computeVoicing(a); if(plus){ if(plus.p) e.p=plus.p; if(plus.de) e.de=plus.de; Object.defineProperty(e,"h",{value:t}); } VU.set(e,t); return e; }, garde=(l,e)=>{ l.push(e); return e; };
+  if(L.state==="armed"){ if(!JOUE.includes(type)||type==="arp") return; if(compte){ if(t<compte-.15) return; commence(); return garde(L.events,ev(0)); } L.state="rec"; L.t0=t; L.events=[]; loopUi(); }
+  if(L.state==="rec") return type==="release"&&!L.events.length?undefined:garde(L.events,ev(Math.max(0,t-L.t0)));
+  if(L.state!=="dub"||!L.dub) return; const D=L.dub, p=((t-depart)%L.len+L.len)%L.len;
+  if(type==="release"){ const o=D.ouvert; D.ouvert=null; if(!o||entier(D,o,t)) return; }
+  if(type==="arp") for(let i=D.length-1;i>=0;i--) if(D[i].type==="arp"&&t-VU.get(D[i])>.5&&Math.min(Math.abs(D[i].t-p),L.len-Math.abs(D[i].t-p))<.04) D.splice(i,1); // tour suivant : on remplace, on n'empile pas
+  const e=garde(D,ev(p)); if(type==="chord") D.ouvert=e; DE.set(e,D); if(!L.layers.includes(D)) L.layers.push(D); redessine(); return e; };
+// ---------- Longueur et décompte ----------
+// Accord tenu un tour entier : il occupe toute la boucle, un seul départ au début suffit.
+function entier(D,o,t){ if(t-VU.get(o)<L.len-.02) return false; const i=D.indexOf(o); if(i>=0&&o.t>0&&D.some(e=>e.type==="chord"&&e.t===0)) D.splice(i,1); return true; }
+const mesure=()=>stepDur()*barLen(CUR());
+function annuleCompte(){ if(compte&&ctx) H.annule(); compte=0; }
+function commence(){ L.state="rec"; L.t0=compte; L.events=[]; compte=0; loopUi(); }
+function dejaTenu(l,x){ if(!aMoi()) return; const e={t:x,type:"chord",a:S.chord,s:snap(),v:S.curV}; VU.set(e,ctx.currentTime); l.push(e); return e; }
+function compter(){ const m=mesure(), n=Math.max(1,Math.round(m/(60/tempo()))); let t=ctx.currentTime+.1; if(S.rhythmOn){ const b=barDur(), a=nextT-step*stepDur(); t=a+Math.ceil((t+m-a)/b)*b-m; }
+  H.compte(()=>{ for(let i=0;i<n;i++) drum("r",t+i*m/n,i?.6:1); }); compte=t+m; L.state="armed"; loopUi(); }
+setInterval(()=>{ if(!ctx) return; const t=ctx.currentTime; if(L.state==="armed"&&compte&&t>=compte){ commence(); dejaTenu(L.events,0); }
+  if(L.state==="rec"&&L.mesures){ const len=L.mesures*mesure(); if(t>=L.t0+len-.03){ longueur=len; if(!L.events.length&&!S.mic) toast("Rien joué : boucle vide"); try{ recToggle(); } finally { longueur=0; } } } },15);
+window.loopSetBars=n=>{ L.mesures=[1,2,4,8].includes(+n)?+n:0; }; window.loopCount=on=>{ L.decompte=!!on; if(!on&&L.state==="armed"&&compte){ annuleCompte(); L.state="idle"; loopUi(); } };
+// ---------- Voix : une prise par couche, les tours suivants s'y ajoutent ----------
+function prendsVoix(l,tour,a,b){ if(!V||!S.mic||b-a<.05) return; if(L.len>80){ toast("Voix trop longue : 80 s au plus"); return; } let c=l.clip; if(c==null){ c=V.neuf(); if(c<0){ toast("Trop de couches de voix"); return; } l.clip=c; l.crete=0; l.decal=0; l.duree=L.len; }
+  const passe=()=>{ l.crete=Math.max(l.crete||0,V.prend(c,tour,L.len,a,b)); }; if(l.fini) l.fini(); passe(); attente++; let fait=false;
+  const fini=l.fini=()=>{ if(fait) return; fait=true; attente--; if(l.fini===fini) l.fini=null; if(l.clip!==c) return; passe(); l.onde=null; if(l.crete<.012){ delete l.clip; V.rend(c); if(!l.length&&l!==L.dub) retire(l); if(!pleines().length&&L.state!=="dub"){ loopClear(); toast("Rien entendu au micro"); } } loopUi(); }; setTimeout(fini,450); }
+const chante=(l,p)=>{ const k=p-(l.decal||0); V.joue(l.clip,k>0?ctx.currentTime:depart+(l.decal||0),gainDe(l),Math.max(0,k)); };
+// ---------- Lecture ----------
+recToggle=function(){ if(!ctx) return; if(L.state==="stopped") return loopStart(); if(L.state==="idle"&&L.decompte) return compter();
+  if(L.state==="idle"){ if(S.mic){ L.state="rec"; L.t0=ctx.currentTime; L.events=[]; dejaTenu(L.events,0); } else L.state="armed"; return loopUi(); }
+  if(L.state==="armed"){ annuleCompte(); L.state="idle"; return loopUi(); }
+  if(L.state==="rec"){ const t=ctx.currentTime; let len=t-L.t0; if(longueur) len=longueur; else if(S.rhythmOn){ const b=barDur(); len=Math.max(1,Math.round(len/b))*b; } L.len=Math.max(.5,len);
+    if(!L.events.length&&!S.mic){ L.state="idle"; return loopUi(); }
+    L.base=L.events.filter(e=>e.t<L.len-.005); L.layers=[]; const fin=L.t0+L.len; if(S.mic){ const l=L.base, d=L.t0, n=L.len, fais=()=>{ if(L.base===l){ prendsVoix(l,d,0,n); if(l.clip!=null&&tourne()) chante(l,ctx.currentTime-depart); } }; if(t>=fin) prendsVoix(l,d,0,n); else setTimeout(fais,(fin-t)*1000+5); }
+    coupeMoi=aMoi(); refaire(); return lancer(fin); }
+  if(tourne()){ if(L.state==="dub") dubCommit(); loopHalt(); L.state="stopped"; return loopUi(); } };
+function lancer(t0){ loopHalt(true); L.state="play"; depart=t0; const p=ctx.currentTime-t0; tour(p>.02?p:0); horloge=setInterval(avancer,20); loopUi(); }
+function tour(retard=0){ refaire(); L.startedAt=now()-(ctx.currentTime-depart); file=L.events.map(e=>({t:e.t,e,l:DE.get(e)})); if(coupeMoi){ coupeMoi=false; file.unshift({t:0,doigts:true}); }
+  file.unshift({t:0,neuf:true}); if(retard){ const reprend=[]; couches().forEach(l=>{ const x=l.filter(e=>e.t<retard&&(e.type==="chord"||e.type==="release")).pop(); if(x&&x.type==="chord") reprend.push({t:retard,e:x,l}); }); const debut=file.filter(x=>!x.e); file=[...debut,...reprend,...file.filter(x=>x.e&&x.t>=retard)]; }
+  if(V) chantees().forEach(l=>chante(l,retard)); if(S.rhythmOn){ const b=barDur(), a=nextT-step*stepDur(), e=((depart-a)/b%1+1)%1*b; if(Math.min(e,b-e)>.004&&depart>ctx.currentTime-.01){ H.recale(depart); step=0; bar=0; nextT=depart; } } }
+function avancer(){ const fin=ctx.currentTime+AVANCE;
+  for(let g=0;g<4;g++){ while(file.length&&depart+file[0].t<fin) rejouer(file.shift()); if(file.length||depart+L.len>fin) return;
+    const debut=depart; if(L.state==="dub") tourDub(debut); depart=debut+L.len; tour(); } }
+function rejouer({t:x,e,l,neuf,doigts}){ const t=Math.max(depart+x,ctx.currentTime); if(neuf){ couches().forEach(k=>lacheCouche(k,t)); return; } if(doigts){ H.a(t,1,finDoigts); return; }
+  const g=gainDe(l); if((!g&&e.type!=="release")||(VU.get(e)??-9)>t-.05) return; // déjà entendu en le jouant
+  if(l===L.dub&&((l.ouvert&&(e.type==="chord"||e.type==="release"))||(e.type==="arp"&&ARP.on&&(aMoi()||suit())))) return; // les doigts ou l'arpège le jouent encore
+  L.replaying=true; try{ H.a(t,g||1,()=>withSnap(e.s,()=>{ if(e.type==="chord"){ accorde(l,e,t); } else if(e.type==="release"||e.type==="stop") lacheCouche(l,t); else if(e.type==="pluck") pluck(e.a,e.b); else if(e.type==="arp") playBoth(e.a,e.b,t); else if(e.type==="note") melodyNote(e.a,e.b,Math.max(.05,Math.min(e.d??.8,L.len-e.t))); else if(e.type==="moog"&&H.synthe) H.synthe(e,Math.max(.03,Math.min(e.d??9,L.len-e.t))); })); if(e.type==="chord"&&l===guide) mene(l); } finally { L.replaying=false; } }
+loopStart=function(){ if(!ctx||!pleines().length) return; if(L.state==="dub") dubCommit(); lancer(ctx.currentTime+.05); };
+loopHalt=function(garde){ clearInterval(horloge); horloge=null; file=[]; if(V) V.arrete(); if(ctx) couches().forEach(l=>lacheCouche(l,ctx.currentTime)); if(!garde) coupeMoi=false; if(S.held==="boucle"){ S.held=null; renderChord(); } };
+loopClear=function(){ annuleCompte(); loopHalt(); if(V) chantees().forEach(l=>V.rend(l.clip)); L.state="idle"; L.events=[]; L.base=[]; L.layers=[]; L.dub=null; guide=null; loopUi(); };
+// ---------- Superposer ----------
+dubStart=function(){ L.state="dub"; const D=L.dub=[], t=ctx.currentTime, p=((t-depart)%L.len+L.len)%L.len; D.de=p; D.tour=depart+Math.floor((t-depart)/L.len)*L.len; const e=dejaTenu(D,p); if(e){ D.ouvert=e; L.layers.push(D); DE.set(e,D); } loopUi(); toast(S.mic?"Superposition : joue ou chante par-dessus":"Superposition : joue par-dessus"); };
+function tourDub(debut){ const D=L.dub; if(!D) return; if(S.mic){ prendsVoix(D,debut,D.tour===debut?D.de:0,L.len); if(D.clip!=null&&!L.layers.includes(D)) L.layers.push(D); }
+  const o=D.ouvert; if(o&&!D.some(e=>e.type==="chord"&&e.t===0)){ const e={...o,t:0}; D.push(e); VU.set(e,debut+L.len); if(!doigt()){ D.ouvert=null; VU.delete(e); file.push({t:L.len,doigts:true}); const q=file.pop(); rejouer(q); } } } // accord tenu par-dessus la fin : il continue au début du tour suivant
+dubCommit=function(){ const D=L.dub; if(!D) return; const t=ctx.currentTime, p=((t-depart)%L.len+L.len)%L.len;
+  if(D.ouvert&&!entier(D,D.ouvert,t)&&doigt()) D.push({t:p,type:"release"}); if(D.ouvert&&!doigt()) finDoigts(); D.ouvert=null;
+  if(S.mic&&t>depart){ prendsVoix(D,depart,D.tour===depart?D.de:0,p); if(D.clip!=null&&!L.layers.includes(D)) L.layers.push(D); } L.dub=null; if(!doigt()) S.silenced=true; refaire(); };
+function retire(l){ const i=L.layers.indexOf(l); if(i>=0) L.layers.splice(i,1); else if(l===L.base&&L.layers.length) L.base=L.layers.shift(); else return; if(ctx) lacheCouche(l,ctx.currentTime); if(l.clip!=null){ V.rend(l.clip); delete l.clip; } file=file.filter(x=>x.l!==l); refaire(); }
+loopMain=function(){ if(!ctx) return; if(["idle","armed","rec"].includes(L.state)) return recToggle(); if(L.state==="stopped") return loopStart(); if(L.state==="play") return dubStart();
+  const D=L.dub; dubCommit(); L.state="play"; loopUi(); toast(L.layers.includes(D)?"Couche ajoutée ("+pleines().length+" en tout)":"Rien joué : pas de couche ajoutée"); };
+loopStopPlay=function(){ if(!ctx) return; if(L.state==="rec"){ recToggle(); if(L.state==="play"){ loopHalt(); L.state="stopped"; loopUi(); } return; } if(L.state==="dub"){ dubCommit(); L.state="play"; }
+  if(L.state==="play"){ loopHalt(); L.state="stopped"; loopUi(); toast("Boucle arrêtée"); return; } if(L.state==="stopped"){ loopStart(); toast("Boucle relancée"); return; } toast("Pas encore de boucle : pad Boucle pour enregistrer"); };
+loopUndo=function(){ if(L.state==="dub"){ const D=L.dub; L.dub=null; D.ouvert=null; retire(D); L.state="play"; loopUi(); toast("Superposition annulée"); return; }
+  if(L.layers.length){ retire(L.layers[L.layers.length-1]); toast("Dernière couche retirée"); loopUi(); return; } toast("Rien à annuler"); };
+[[4,loopMain],[5,loopStopPlay],[6,loopUndo]].forEach(([i,fn])=>PAD_ACTIONS[i][1]=fn);
+PAD_ACTIONS[7][1]=()=>{ const t=performance.now(); if(t-clearArm<1500){ clearArm=0; loopClear(); toast("Boucle effacée"); } else { clearArm=t; toast("Appuie encore sur Effacer pour confirmer"); } };
+// ---------- Arpège : enregistré note par note, il devient une couche comme les autres ----------
+const suit=()=>!aMoi()&&tourne()&&guide&&!arpDans();
+arpTick=function(){ if(!ctx) return; const t0=ctx.currentTime, d=60/tempo()/ARP.rate, ancre=S.rhythmOn?nextT-step*stepDur():ARP.anchor; let k=Math.ceil((Math.max(t0+.005,ARP.lastT+d*.5)-ancre)/d);
+  while(ancre+k*d<t0+LOOKAHEAD){ let t=ancre+k*d; const r=RHYTHMS[S.rhythm]; if(S.rhythmOn&&r.swing&&ARP.rate===r.div&&(((k%2)+2)%2)===1) t+=r.swing*d;
+    let c=S.chord, joue=aMoi()||(!tourne()&&S.chordPlayed&&!S.silenced); if(!joue&&suit()){ const p=((t-depart)%L.len+L.len)%L.len, l=guide.filter(e=>e.type==="chord"), e=l.filter(e=>e.t<=p+.01).pop()||l[l.length-1]; c=e.a; joue=true; }
+    if(joue){ const c0=S.chord; S.chord=c; const ns=arpNotes(), ks=arpIndex(ns.length); S.chord=c0; const fort=Number.isInteger(ARP.rate)&&(((k%ARP.rate)+ARP.rate)%ARP.rate===0), vel=(fort?.85:.62)*(ks.length>1?.7:1);
+      ks.forEach((x,j)=>{ playBoth(ns[x],vel,t+j*.004); rec("arp",ns[x],vel,{at:t}); }); setTimeout(()=>ks.forEach(flash),Math.max(0,(t-t0)*1000)); ARP.i++; } else ARP.i=0;
+    ARP.lastT=ancre+k*d; k++; } };
+// ---------- Couches : les lire, les couper, les régler, les supprimer ----------
+const NOMS={chord:"accords",arp:"arpège",note:"mélodie",pluck:"cordes",moog:"synthé"};
+function nomDe(l){ const ty=JOUE.filter(t=>l.some(e=>e.type===t)); if(!ty.length) return {type:"voix",son:"Micro"}; const v=k=>(VOICES[k]||{}).name||"";
+  const son=t=>{ const e=l.find(e=>e.type===t), s=e.s||{}; return t==="moog"?"Moog · "+(e.nom||"son libre"):t==="chord"?(PADS[s.padType]||{}).name||v((s.padType||"").replace("v:","")):t==="note"?v(s.melVoice==="plaque"?s.voice:s.melVoice):v(s.voice); };
+  return {type:ty.map(t=>NOMS[t]).join(" + "),son:[...new Set(ty.map(son))].filter(Boolean).join(" + ")}; }
+window.loopNb=()=>pleines().length;
+window.loopLayers=function(){ return pleines().map((l,i)=>{ const ev=ordre([...l]), blocs=[];
+  ev.forEach((e,k)=>{ if(e.type==="chord"){ const f=ev.slice(k+1).find(x=>x.type==="chord"||x.type==="release"||x.type==="stop"); blocs.push({t:e.t,d:(f?f.t:L.len)-e.t,type:"accord",label:chordSymbol(e.a)}); }
+    else if(e.type==="moog") blocs.push({t:e.t,d:Math.min(e.d??.25,L.len-e.t),type:"note",note:e.a}); else if(e.type==="arp") blocs.push({t:e.t,d:Math.min(.12,L.len-e.t),type:"corde",note:e.a}); else if(e.type==="note"||e.type==="pluck") blocs.push({t:e.t,d:Math.min(e.d??.25,L.len-e.t),type:e.type==="note"?"note":"corde",note:e.a}); });
+  let voix=null; if(l.clip!=null){ if(!l.onde||attente) l.onde=V.onde(l.clip,120); voix={t:l.decal||0,d:l.duree||L.len,onde:l.onde}; }
+  return {i,...nomDe(l),blocs,voix,muet:!!l.mute,solo:!!l.solo,vol:l.vol??1}; }); };
+function appliquer(){ if(V) chantees().forEach(l=>V.gain(l.clip,gainDe(l))); couches().forEach(l=>{ if(!gainDe(l)) lacheCouche(l,ctx.currentTime); }); refaire(); }
+const regle=(i,fn,trace=true)=>{ const l=pleines()[i]; if(!l||!ctx) return false; fn(l); appliquer(); if(trace) loopUi(); return true; };
+window.loopMute=(i,on)=>regle(i,l=>{ l.mute=on??!l.mute; }); window.loopSolo=(i,on)=>regle(i,l=>{ l.solo=on??!l.solo; }); window.loopVol=(i,v)=>regle(i,l=>{ l.vol=Math.max(0,Math.min(1,+v||0)); },false); // sans redessiner : le curseur est sous le doigt
+window.loopRemove=function(i){ const l=pleines()[i]; if(!l||!ctx) return false; if(l===L.dub){ loopUndo(); return true; } if(pleines().length<2){ loopClear(); return true; } retire(l); appliquer(); loopUi(); return true; };
+// ---------- Boucles gardées ----------
+const dors=ms=>new Promise(r=>setTimeout(r,ms)), lire=id=>{ try{ return JSON.parse(H.lit(id)); }catch(e){ return null; } }, prete=()=>["play","dub","stopped"].includes(L.state);
+window.loopSave=async function(nom){ if(!ctx||!prete()){ toast("Pas encore de boucle à garder"); return null; } if(L.state==="dub"){ dubCommit(); L.state="play"; loopUi(); } for(let k=0;attente&&k<40;k++) await dors(50); if(!prete()||!pleines().length) return null;
+  const id="b"+Date.now().toString(36), rate=()=>{ H.efface(id); toast("La boucle n'a pas pu être gardée"); return null; }, l=pleines(), cl=l.map(x=>x.clip);
+  const d={v:1,nom:String(nom||"").trim().slice(0,40)||"Ma boucle",date:Date.now(),len:L.len,rythme:S.rhythm,rythmeOn:S.rhythmOn,variante:S.variant,tempo:S.p.tempo,ton:S.tonic,mode:S.mode,
+    couches:l.map(x=>({ev:[...x],voix:x.clip!=null,decal:x.decal||0,duree:x.duree||0,crete:x.crete||0,vol:x.vol??1,mute:!!x.mute,solo:!!x.solo}))};
+  for(let n=0;n<cl.length;n++) if(cl[n]!=null){ if(!V.ecrit(id,n,cl[n])) return rate(); await dors(0); }
+  if(!H.ecrit(id,JSON.stringify(d))) return rate(); toast("Boucle gardée : "+d.nom); return id; };
+window.loopList=()=>H.ids().map(id=>{ const d=lire(id); return d&&{id,nom:d.nom,date:d.date,len:d.len,rythme:d.rythme,bpm:Math.round(60+d.tempo*100),couches:d.couches.length,voix:d.couches.some(c=>c.voix)}; }).filter(Boolean).sort((a,b)=>b.date-a.date);
+window.loopDelete=id=>{ H.efface(id); return true; };
+window.loopRename=(id,nom)=>{ const d=lire(id); nom=String(nom||"").trim().slice(0,40); if(!d||!nom) return false; d.nom=nom; return H.ecrit(id,JSON.stringify(d)); };
+window.loopLoad=function(id){ if(!ctx) return false; const d=lire(id); if(!d||d.v!==1){ toast("Boucle illisible"); return false; }
+  const l=d.couches.map((c,n)=>{ const x=[...c.ev]; Object.assign(x,{decal:c.decal,duree:c.duree,crete:c.crete,vol:c.vol,mute:c.mute,solo:c.solo}); if(c.voix){ const k=V?V.neuf():-1; if(k>=0&&V.lit(id,n,k)) x.clip=k; else { if(k>=0) V.libre(k); x.perdue=true; } } return x; });
+  loopClear(); if(RHYTHMS[d.rythme]&&d.rythme!==S.rhythm) pickRhythm(d.rythme,false); if(VARIANTS[d.variante]){ S.variant=d.variante; const e=$("variant"); if(e) e.value=d.variante; }
+  S.p.tempo=d.tempo; const k=$("k_tempo"); if(k) k.value=d.tempo; onParam("tempo"); if(S.rhythmOn!==d.rythmeOn) setRhythm(d.rythmeOn);
+  L.len=d.len; L.base=l[0]||[]; L.layers=l.slice(1); refaire(); L.state="stopped"; loopUi(); toast(l.some(x=>x.perdue)?"Boucle chargée, mais une voix manque":"Boucle chargée : "+d.nom); return true; };
+{ const b=$("recBtn"); if(b) b.onclick=()=>recToggle(); }
+if(typeof v2savedUi==="function") v2savedUi();
+return {oublie:()=>{ couches().forEach(l=>{ l.tenus=[]; l.accord=null; }); }}; // après « tout couper », le moteur a déjà tout éteint
+};
+if(!window.Natif) installeBoucle();
+
 </script>
 </body>
 </html>
