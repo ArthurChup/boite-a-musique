@@ -4,6 +4,7 @@
 //  R id,t,relâchement     G id,t,note,durée (glissé)     D groupe,échantillon,t,gain,vitesse
 //  S réglage,valeur       A t (repère des temps)         F groupe,t (oublier la suite)   K (tout couper)
 //  C clip,t,gain,début    X clip,t (‑1 = tous)    V clip,gain (volume d'une voix qui joue)
+//  Y son,19 réglages du synthé (ordre : enum SP de synth.h) ; ces sons se jouent avec N, recette = 100 + son
 #pragma once
 #include <cstdlib>
 #include "engine.h"
@@ -29,6 +30,7 @@ inline void ordres(const char* s, Engine& e) {
       case 'K': ev.k = Ev::KILL; e.send(ev); break;
       case 'C': ev.k = Ev::CLIP; ev.a = (int16_t)v[0]; ev.t = v[1]; ev.g = (float)v[2]; ev.dur = (float)v[3]; e.send(ev); break;
       case 'X': ev.k = Ev::CLIPSTOP; ev.a = (int16_t)v[0]; ev.t = v[1]; e.send(ev); break;
+      case 'Y': { int k = (int)v[0]; if (k >= 0 && k < NSYN) for (int i = 0; i < NSP; i++) { float x = (float)v[i + 1]; e.syn[k].p[i].store(i < 2 ? std::clamp(x, 0.f, 3.f) : std::clamp(x, 0.f, 1.f), std::memory_order_relaxed); } break; }
       case 'V': ev.k = Ev::CLIPGAIN; ev.a = (int16_t)v[0]; ev.g = (float)v[1]; e.send(ev); break;
       default: break;
     }

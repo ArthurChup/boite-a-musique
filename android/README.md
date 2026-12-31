@@ -12,3 +12,8 @@
 Définies dans `natif.js` : `loopLayers()`, `loopMute(i)`, `loopSolo(i)`, `loopVol(i,v)`, `loopRemove(i)`, `loopSetBars(n)`, `loopCount(on)`, `await loopSave(nom)`, `loopList()`, `loopLoad(id)`, `loopRename(id,nom)`, `loopDelete(id)`.
 Les boucles gardées sont dans le dossier privé de l'appli (`files/boucles/`) : un `.json` et un `.voix` par couche chantée. Désinstaller l'appli les efface.
 Essais : `node tests/boucles.cjs <index.html>` et `tests/voix.cpp`.
+
+## Mode Moog
+
+`assets/moog.js` : écran, pads 1 à 4 (section), potards (1 à 6 selon la section, 7 ouverture, 8 volume), sons gardés (localStorage `ruthichord-moog`). Le son est dans `cpp/synth.h`.
+Sons du moteur : 0 = en cours de réglage, 1 à 40 = gardés, 41 à 95 = copies figées pour les boucles. Essais : `tests/synth.cpp`, `tests/moog.cjs`.

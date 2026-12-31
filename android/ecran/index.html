@@ -252,6 +252,7 @@ body.v2.drawer #legacy main>*,body.v2.drawer #legacy #rightCol{grid-column:auto!
 #v2 .tb{border-radius:13px;background:var(--ivoire);color:var(--rouge);padding:1vh 6px;font-size:15px;font-weight:700;display:flex;flex-direction:column;align-items:center;gap:1px;box-shadow:0 4px 0 #c9b384;border:none}
 #v2 .tb small{font-size:10px;font-weight:400;color:#a76a6a}#v2 .tb.rec{background:#ffdede;color:#b30000}#v2 .tb.live{background:#b30000;color:#fff}#v2 .tb.live small{color:#fdd}
 #v2 .tb.mic{background:transparent;border:2px solid rgba(241,230,205,.7);color:var(--creme);box-shadow:none}#v2 .tb.mic small{color:#f3d6cf}
+#v2 .chips .c,#v2 .seg button{white-space:nowrap}#v2 .seg .sl{font-size:11px;opacity:.8;align-self:center;margin-right:2px}#v2 #v2saved{max-width:150px}
 
 body.v2 #stageBtn{display:none!important}
 </style>
@@ -1947,7 +1948,7 @@ function micUi(){ const b=$("micBtn"); if(b) b.classList.toggle("on",!!S.mic); }
 // L'écran appelle l'API de boucle du moteur natif (natif.js) : loopLayers, loopMute, loopSolo, loopVol, loopRemove,
 // loopSetBars, loopCount, loopSave (asynchrone), loopList, loopLoad, loopDelete, loopRename.
 // Les versions ci-dessous servent seulement à la version web ; natif.js, chargé après, les remplace.
-L.mute=[]; L.vol=[]; L.solo=-1; L.mesures=4; L.decompte=false;
+L.mute=[]; L.vol=[]; L.solo=-1; L.mesures=0; L.decompte=false;
 function loopNb(){ return (L.base&&L.base.length?1:0)+(L.layers?L.layers.length:0); }
 function loopEv(i){ return i===0?L.base:(L.layers[i-1]||[]); }
 function loopOn(i){ return L.solo>=0 ? i===L.solo : !L.mute[i]; }
@@ -2025,8 +2026,8 @@ function v2loopName(){ const d=new Date(); return (RHYTHMS[S.rhythm]&&S.rhythmOn
 function setupV2Loops(){
   const sec=v2el("section","lp"); sec.id="v2loop";
   sec.innerHTML=`<div class="card tl"><div class="tag"><span id="v2tltag"></span><span class="chips">
-      <span class="seg" id="v2bars"><button data-b="1">1</button><button data-b="2">2</button><button data-b="4">4 mesures</button><button data-b="8">8</button><button data-b="0">libre</button></span>
-      <button class="c" id="v2count">🔔 Décompte</button><button class="c sv" id="v2save">💾 Garder en mémoire</button><select class="c" id="v2saved"></select></span></div>
+      <span class="seg" id="v2bars"><span class="sl">mesures</span><button data-b="1">1</button><button data-b="2">2</button><button data-b="4">4</button><button data-b="8">8</button><button data-b="0">libre</button></span>
+      <button class="c" id="v2count">🔔 Décompte</button><button class="c sv" id="v2save">💾 Garder</button><select class="c" id="v2saved"></select></span></div>
     <div class="ruler" id="v2ruler"></div><div class="lanes" id="v2lanes"></div><div class="ph" id="v2ph"></div></div>
     <div class="tp"><button class="tb rec" id="v2tbRec"><span></span><small>pad 5</small></button><button class="tb" id="v2tbStop"><span></span><small>pad 6</small></button>
       <button class="tb" id="v2tbUndo">↶ Annuler<small>pad 7</small></button><button class="tb" id="v2tbClr">🗑 Effacer<small>pad 8 · 2 appuis</small></button>
