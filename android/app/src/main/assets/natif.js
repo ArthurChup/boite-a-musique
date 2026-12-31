@@ -61,6 +61,7 @@ if(SONS.length){
   fillMelSelect=function(){ const el=$("melVoice"); if(!el) return; const l=voix(true); if(UI_LEVEL!=="inter") l.unshift(["plaque","comme la plaque","Sons de départ"]); if(S.melVoice!=="plaque"&&!VOICES[S.melVoice]) S.melVoice="plaque"; if(UI_LEVEL==="inter"&&S.melVoice==="plaque") S.melVoice=S.voice||"omni"; groupes(el,l); el.value=S.melVoice; };
   fillPadSelects=function(){ fillMelSelect(); [["padType",S.padType],["padType2",S.padType2]].forEach(([id,v])=>{ const el=$(id); if(el){ groupes(el,padTypes()); el.value=v; } }); };
   fillVoiceSelects(); fillPadSelects(); document.addEventListener("change",()=>{ if(ctx) prepare(); });
+  const memUi0=memUi; memUi=function(i){ memUi0(document.querySelector(`.mem[data-m="${i}"]`)?i:undefined); }; // les tuiles sont plus nombreuses que les anciens boutons de mémoire
   const mem0=memLoad; memLoad=function(...a){ const r=mem0(...a); if(ctx) prepare(); return r; };
   // mélodie : un son tenu dure tant que la touche est enfoncée
   const midi0=onMidi; onMidi=function(ev,port){ const [st,m,v]=ev.data, ty=st&0xF0, on=ty===0x90&&v>0; if(on) direct=true; try{ return midi0(ev,port); } finally { direct=false;

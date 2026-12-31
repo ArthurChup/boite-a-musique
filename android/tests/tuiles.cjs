@@ -1,0 +1,18 @@
+// Démonstration de chaque préréglage : accords, arpège, mélodie et rythme joués par le vrai écran. tuiles.cjs index.html dossier
+const {chromium}=require('playwright'),fs=require('fs');const [,,app,dir]=process.argv;const D=JSON.parse(fs.readFileSync(__dirname+'/../outils/tuiles.json','utf8'));
+// touches du mode Facile (0 = Do...), une par mesure ; mélodie : [mesure, temps, durée en temps, note]
+const J=[{b:4,a:[0,9,5,7,0,9,5,0],m:[[2,0,1.5,72],[2,2,1,69],[2,3,1,67],[3,0,3,64],[4,0,1.5,69],[4,2,1,72],[4,3,1,74],[5,0,3,69],[6,0,2,70],[6,2,2,69],[7,0,4,65]]},
+{b:4,a:[9,5,0,7,9,5,0,7],m:[[2,0,1,76],[2,1,.5,73],[2,1.5,2,71],[3,0,3,68],[4,0,1,69],[4,1,1,71],[4,2,2,73],[5,0,1,76],[5,1,2.5,78],[6,0,3,76],[7,0,1.5,76],[7,1.5,2,71]]},
+{b:4,a:[2,7,0,9,2,7,0,0],m:[[2,.5,1,74],[2,1.5,.5,71],[2,2,2,78],[3,0,1.5,76],[3,2,2,71],[4,.5,1,72],[4,1.5,.5,76],[4,2,2,79],[5,0,1,78],[5,1,1,76],[5,2,2,72],[6,0,4,74]]},
+{b:4,a:[9,9,5,5,0,0,7,7],m:[[2,0,2,72],[2,2,2,75],[3,0,4,72],[4,0,2,70],[4,2,2,67],[5,0,4,70],[6,0,2,74],[6,2,2,70],[7,0,4,65]]},
+{b:4,a:[9,5,2,7,9,5,2,7],m:[[2,.5,.5,72],[2,1,1,75],[2,2.5,1.5,79],[3,0,2,74],[3,2.5,1,72],[4,.5,.5,70],[4,1,1.5,72],[4,3,1,67],[5,0,3,67],[6,.5,.5,72],[6,1,1,75],[6,2.5,1.5,79],[7,0,3,77]]}];
+(async()=>{const b=await chromium.launch(),p=await b.newPage();p.on('pageerror',e=>console.log('ERREUR',e.message));
+await p.addInitScript(()=>{window.T=0;window.O=[];const si=setInterval;window.setInterval=(f,ms,...a)=>ms<=25?0:si(f,ms,...a);window.Natif={lot:s=>O.push(...s.split("\n")),sons(){},temps:()=>T,midiNoms:()=>"",etat:()=>"{}",micro:()=>"",clipOnde:()=>"",boucleIds:()=>"",boucleLit:()=>""}});
+await p.goto('file://'+app);await p.click('#startBtn');await p.waitForTimeout(200);const init=await p.evaluate(()=>O.filter(l=>/^[PSY]/.test(l)));fs.mkdirSync(dir,{recursive:true});
+for(let i=0;i<D.length;i++){const r=await p.evaluate(async([t,j,seul])=>{const d=()=>new Promise(r=>{const c=new MessageChannel();c.port1.onmessage=r;c.port2.postMessage(0)}),R=[];T=0;S.held=null;stopPad();if(ARP.on)setArp(false);setRhythm(false);
+  const s=t.set,base=JSON.parse(localStorage.getItem(memKey(0)));for(const k in base.fx)base.fx[k].on=false;const m={...base,latch:false,fill:false,mode:"easy"};for(const k in s){if(k==="fx")for(const q in s.fx)Object.assign(m.fx[q],s.fx[q]);else if(k==="p"||k==="arp")m[k]={...base[k],...s[k]};else m[k]=s[k]}m.padType2=m.padType;localStorage.setItem(memKey(5),JSON.stringify(m));O.length=0;memLoad(5);await d();
+  if(S.padType!==s.padType||S.voice!==s.voice||S.melVoice!==s.melVoice||S.rhythm!==s.rhythm)throw new Error("préréglage mal appliqué");if(!S.rhythmOn)setRhythm(true);await d();R.push(...O);
+  const B=60/tempo(),M=barLen(CUR())*stepDur(),t0=.05,E=[];j.a.forEach((k,n)=>{const f=t0+n*M;E.push([f+.001,()=>{const c=chordFromKey(48+k);if(S.held!=null)releaseKey(S.held);setChord(c,48+k)}])});const u=M/4;j.m.forEach(([a,q,l,n])=>{const f=t0+a*M+q*u;E.push([f,()=>onMidi({data:[144,n,92]},"M")]);E.push([f+l*u*.93,()=>onMidi({data:[128,n,0]},"M")])});E.push([t0+j.a.length*M,()=>{if(S.held!=null)releaseKey(S.held);setArp(false);setRhythm(false)}]);E.sort((a,b)=>a[0]-b[0]);
+  const fin=t0+j.a.length*M+2;S.low=48;const roots=[];for(T=0;T<fin;T+=.01){O.length=0;while(E.length&&E[0][0]<=T+1e-9)E.shift()[1]();if(S.rhythmOn)scheduler();if(ARP.on)arpTick();await d();if(O.length)R.push("@"+T.toFixed(3),...O)}R.push("@"+fin.toFixed(2));return {R,M,ch:j.a.map(k=>chordSymbol(chordFromKey(48+k))),bpm:tempo()}},[D[i],J[i]]);
+ fs.writeFileSync(dir+'/'+i+'.txt',[...init,...r.R].join("\n"));console.log(D[i].name,r.bpm,r.ch.join(" "),r.M.toFixed(2)+" s/mesure")}
+await b.close()})()
