@@ -1,0 +1,34 @@
+/* Une couleur par mode, même palette (demande d'Arthur, 31/12). Omnichord : inchangé, fond rouge. */
+/* ----- Boucles : fond crème, rouge et or par-dessus ----- */
+#v2.loopmode{--creme:#9e1215;--ivoire:#c8191c;--rouge:#fffaf0;--trait:rgba(158,18,21,.45);background:#f1e6cd;color:#5e0b0d}
+#v2.loopmode .piano{--creme:#f1e6cd;--ivoire:#fffaf0;--rouge:#c8191c}
+#v2.loopmode .card{background:rgba(255,250,240,.65);border-color:rgba(158,18,21,.3)}
+#v2.loopmode :is(.chip,.md,.lbtn button,.chips .c,.seg button,.lc button,.beats i,.tb.mic,.tlempty){border-color:var(--trait)}
+#v2.loopmode :is(#v2deg,.lh small,.knobs2,.tb.mic small){color:#7a2a2a}
+#v2.loopmode .chip.w,#v2.loopmode .chip.on,#v2.loopmode .md.on{border-color:var(--ivoire)}
+#v2.loopmode :is(.pad,.tb,.md.on){box-shadow:0 4px 0 #7d0c0f}
+#v2.loopmode :is(.pad,.tb) small{color:#f7d9cf}
+#v2.loopmode :is(.pad.on,.tb.on) small{color:#6e4a10}
+#v2.loopmode .pad.lp{background:#9e1215}
+#v2.loopmode .pad.kill{background:#5e0b0d;color:#f1e6cd;box-shadow:0 4px 0 #2b0506}
+#v2.loopmode .pad.on{background:linear-gradient(180deg,#f6e3b0,var(--or));color:#5e0b0d;box-shadow:0 4px 0 #a47a1e}
+#v2.loopmode :is(.tb,.pad).rec{background:#5e0b0d;color:#fffaf0}
+#v2.loopmode .pad.rec{box-shadow:0 0 0 3px var(--or) inset,0 4px 0 #2b0506}
+#v2.loopmode .tb.live{background:#5e0b0d;color:#fff;box-shadow:0 0 0 3px var(--or) inset,0 4px 0 #2b0506}
+#v2.loopmode .tb.mic{background:transparent;color:#9e1215;box-shadow:none}
+#v2.loopmode .chips .c.sv,#v2.loopmode .lc button.on,#v2.loopmode .lbtn button.on{background:var(--or);color:#5e0b0d;border-color:var(--or)}
+#v2.loopmode .ruler{border-color:var(--trait);opacity:1}#v2.loopmode .ruler span{border-color:var(--trait)}
+#v2.loopmode .track{background-color:rgba(94,11,13,.08);background-image:repeating-linear-gradient(90deg,rgba(94,11,13,.16) 0 1px,transparent 1px 6.25%)}
+#v2.loopmode .pst{background:rgba(158,18,21,.12)}#v2.loopmode .pst.ok{background:#9e1215}
+#v2.loopmode .lst b{color:#9e1215}
+#v2.loopmode .zlb{background:rgba(158,18,21,.2)}
+#v2.loopmode .ph{background:#c8191c;box-shadow:0 0 8px rgba(200,25,28,.6)}
+#v2.loopmode :is(input[type=range]){accent-color:#c8191c}
+#v2.loopmode .track em{background:linear-gradient(180deg,#f0cf78,var(--or))!important;color:#5e0b0d;box-shadow:inset 2px 0 0 #9e1215}
+#v2.loopmode .track em.nt{background:#c8191c!important;box-shadow:none}
+#v2.loopmode .track svg path{stroke:rgba(158,18,21,.5)}
+/* ----- Moog : fond rouge très foncé ----- */
+#v2.moogmode{background:linear-gradient(180deg,#3a0709,#240405)}
+#v2.moogmode .card{background:rgba(255,250,240,.06);border-color:rgba(217,168,54,.35)}
+#v2.moogmode .pad.kill{box-shadow:0 0 0 2px rgba(241,230,205,.4) inset,0 4px 0 #160203}
+#v2.moogmode .bk{background:linear-gradient(180deg,#74161a,#2b0506)}

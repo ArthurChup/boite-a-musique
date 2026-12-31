@@ -87,7 +87,7 @@ J(void, arreter)(JNIEnv*, jclass) { out.stop(); }
 J(void, lot)(JNIEnv* e, jclass, jstring s) { const char* c = e->GetStringUTFChars(s, nullptr); if (c) { ordres(c, eng()); e->ReleaseStringUTFChars(s, c); } }
 J(jdouble, temps)(JNIEnv*, jclass) { return eng().clock.load(); }
 J(jstring, micro)(JNIEnv* e, jclass, jboolean on, jint dev) { std::string r; if (on) r = in.start(dev); else in.stop(); return e->NewStringUTF(r.c_str()); }
-J(jfloat, clipPrend)(JNIEnv*, jclass, jint c, jdouble t, jdouble n) { return eng().clipTake(c, t, n, out.latence() + in.latence()); }
+J(jfloat, clipPrend)(JNIEnv*, jclass, jint c, jdouble t, jdouble n, jdouble a, jdouble b) { return eng().clipTake(c, t, n, a, b, out.latence() + in.latence()); }
 J(void, clipFin)(JNIEnv*, jclass, jint c) { eng().clipFree(c); }
 J(jboolean, clipEcrit)(JNIEnv* e, jclass, jint c, jstring p) { const char* s = e->GetStringUTFChars(p, nullptr); bool r = s && eng().clipWrite(c, s); if (s) e->ReleaseStringUTFChars(p, s); return r; }
 J(jboolean, clipLit)(JNIEnv* e, jclass, jint c, jstring p) { const char* s = e->GetStringUTFChars(p, nullptr); bool r = s && eng().clipRead(c, s); if (s) e->ReleaseStringUTFChars(p, s); return r; }

@@ -33,7 +33,7 @@ struct Voice {
   Biquad f, nf, bf; float ns = 0, nsK = 0, bz = 0, bzK = 0; Rng r;
   std::array<float, KS> ks{}; int w = 0, D = 0; float fr = 0, rho = 0, x1 = 0, y1 = 0, z1 = 0, z2 = 0; int life = 0;
 };
-struct Clip { std::vector<float> b; std::atomic<int> avail{0}; double from = 0; bool complete = true; };
+struct Clip { std::vector<float> b; std::atomic<int> avail{0}; double from = -1; int at = 0; float pk = 0; };
 
 class Engine {
  public:
@@ -62,14 +62,15 @@ class Engine {
     micN.store(c + n, std::memory_order_release); micLevel.store(std::max(pk, micLevel.load() * .92f));
   }
   void micReset() { micN = 0; micT = 0; micLevel = 0; }
-  // Copie [from, from+len] (heure musicale) dans un clip. Peut être rappelé pour compléter la fin. Renvoie la crête.
-  float clipTake(int s, double from, double len, double lat) {
+  // Ajoute au clip la voix captée pendant le tour commencé à « from » (heure musicale), entre a et b secondes dans ce tour.
+  // Un clip dure toute la boucle ; chaque tour s'ajoute au précédent. À rappeler avec les mêmes valeurs pour compléter la fin. Renvoie la crête.
+  float clipTake(int s, double from, double len, double a, double b, double lat) {
     if (s < 0 || s >= NCLIP) return 0; auto& c = clips[s]; int n = (int)(len * SR); if (n < 1 || n > (int)mic.size() - (int)SR * 2) return 0;
-    if ((int)c.b.size() != n || c.from != from) { c.avail = 0; c.b.assign(n, 0.f); c.from = from; }
-    int64_t s0 = (int64_t)std::llround((from + lat - micT.load()) * SR), have = micN.load(std::memory_order_acquire); const int64_t mask = (int64_t)mic.size() - 1;
-    int a = c.avail.load(), b = (int)std::clamp<int64_t>(have - s0, a, n); float pk = 0;
-    for (int i = a; i < b; i++) { int64_t j = s0 + i; c.b[i] = j < 0 ? 0 : mic[j & mask]; }
-    c.avail.store(b, std::memory_order_release); for (int i = 0; i < b; i++) pk = std::max(pk, std::fabs(c.b[i])); return pk;
+    if ((int)c.b.size() != n) { c.avail = 0; c.b.assign(n, 0.f); c.from = -1; c.avail.store(n, std::memory_order_release); }
+    int ia = std::clamp((int)(a * SR), 0, n), ib = std::clamp((int)(b * SR), ia, n); if (c.from != from) { c.from = from; c.at = ia; c.pk = 0; }
+    int64_t s0 = (int64_t)std::llround((from + lat - micT.load()) * SR), have = micN.load(std::memory_order_acquire); const int64_t mask = (int64_t)mic.size() - 1; int e = (int)std::clamp<int64_t>(have - s0, c.at, std::max(c.at, ib));
+    for (int i = c.at; i < e; i++) { int64_t j = s0 + i; float x = j < 0 ? 0 : mic[j & mask]; c.pk = std::max(c.pk, std::fabs(x)); c.b[i] += x * std::min(1.f, std::min(i - ia + 1, ib - i) / 240.f); }
+    c.at = e; return c.pk;
   }
   // Voix gardée en mémoire : fichier « RVOX », nombre d'échantillons, puis 16 bits mono 48 kHz. À appeler sur un clip complet.
   bool clipWrite(int s, const char* path) {

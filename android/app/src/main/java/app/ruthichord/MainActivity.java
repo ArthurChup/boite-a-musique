@@ -132,7 +132,7 @@ public class MainActivity extends Activity {
         @JavascriptInterface public double temps() { return Moteur.temps(); }
         @JavascriptInterface public String etat() { return Moteur.etat(); }
         @JavascriptInterface public String midiNoms() { return noms(); }
-        @JavascriptInterface public float clipPrend(int c, double t, double n) { return Moteur.clipPrend(c, t, n); }
+        @JavascriptInterface public float clipPrend(int c, double t, double n, double a, double b) { return Moteur.clipPrend(c, t, n, a, b); }
         @JavascriptInterface public void clipFin(int c) { Moteur.clipFin(c); }
         @JavascriptInterface public String clipOnde(int c, int points) { return Moteur.clipOnde(c, points); }
         // Boucles gardées : un dossier privé de l'appli, « id.json » et une voix par fichier « id-n.voix ».

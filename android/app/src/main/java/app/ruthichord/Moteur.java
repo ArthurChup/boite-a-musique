@@ -7,7 +7,7 @@ final class Moteur {
     static native void lot(String ordres);
     static native double temps();
     static native String micro(boolean on, int entree);
-    static native float clipPrend(int clip, double debut, double duree);
+    static native float clipPrend(int clip, double tour, double duree, double de, double a);
     static native void clipFin(int clip);
     static native boolean clipEcrit(int clip, String chemin);
     static native boolean clipLit(int clip, String chemin);

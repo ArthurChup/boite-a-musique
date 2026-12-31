@@ -10,6 +10,7 @@
 ## Boucles : fonctions pour l'écran
 
 Définies dans `natif.js` : `loopLayers()`, `loopMute(i)`, `loopSolo(i)`, `loopVol(i,v)`, `loopRemove(i)`, `loopSetBars(n)`, `loopCount(on)`, `await loopSave(nom)`, `loopList()`, `loopLoad(id)`, `loopRename(id,nom)`, `loopDelete(id)`.
+La logique est dans `ecran/boucle.js`, commune à la page web et à l'appli (l'appli lui fournit son moteur dans `natif.js`). Une superposition = une seule couche, quel que soit le nombre de tours ; chaque couche tient son propre accord et garde le son choisi au moment où on l'a joué. Couleurs des trois modes : `ecran/couleurs.css`. Essai commun : `node tests/superposer.cjs page.html [appli]`.
 Les boucles gardées sont dans le dossier privé de l'appli (`files/boucles/`) : un `.json` et un `.voix` par couche chantée. Désinstaller l'appli les efface.
 Essais : `node tests/boucles.cjs <index.html>` et `tests/voix.cpp`.
 
