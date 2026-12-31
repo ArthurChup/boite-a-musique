@@ -88,7 +88,7 @@ startPad=function(){ stopPad(); if(!ctx||!S.padSound) return;
   const t=maintenant(),c=S.chord,mix=S.p.padMix,duck=(S.rhythmOn&&S.autoChords)?.45:1,up=voicing(c),b=padBass(c),ns=b==null?up:up.concat([b]),norm=Math.min(1,Math.sqrt(4/Math.max(1,up.length)));
   padLayer(S.padType,Math.cos(mix*Math.PI/2)*duck*norm,t,ns,b!=null); padLayer(S.padType2,Math.sin(mix*Math.PI/2)*duck*norm,t,ns,b!=null); };
 stopPad=function(){ if(!ctx) return; const t=maintenant(); tenues.forEach(([id,r])=>envoie("R",id,t,r)); tenues=[]; };
-// ---------- Rythmes : vrais sons de batterie et de basse, aucun accord automatique, sons assortis (demandes d'Arthur, 31/12) ----------
+// ---------- Rythmes : vrais sons de batterie et de basse, basse et accords automatiques au choix, sons assortis (demandes d'Arthur, 31/12) ----------
 // kit de batterie, basse, puis sons des accords, de l'arpège et de la mélodie
 const KITS={acou:0,"808":1,"909":2,linn:3,perc:4,"808p":5,linnp:6,acoup:7}, RYT={
   "Pop":["acou","basse_doigts","son_piano_steinway","son_guitare_folk","son_piano_steinway"],
@@ -121,7 +121,7 @@ const KITS={acou:0,"808":1,"909":2,linn:3,perc:4,"808p":5,linnp:6,acoup:7}, RYT=
   "9/8 balkan":["perc","basse_doigts","accordeon","son_guitare_classique","son_clarinette"],
   "10/4 flottant":["acou","basse_moog","son_choeur_ou","harpe","son_voix_femme_ou"],
   "16/8 pyramide":["perc","basse_moog","son_synthwave_nappe","marimba","son_flute"]};
-for(const k in RYT) if(RHYTHMS[k]) Object.assign(RHYTHMS[k],{kit:RYT[k][0],basse:RYT[k][1]}); varCache.clear(); S.autoChords=false;
+for(const k in RYT) if(RHYTHMS[k]) Object.assign(RHYTHMS[k],{kit:RYT[k][0],basse:RYT[k][1]}); varCache.clear();
 const basseDe=()=>parId[(RHYTHMS[S.rhythm]||{}).basse];
 function assortis(k){ const r=RYT[k]; if(!r) return; const [,,a,b,c]=r; if(PADS[a]) S.padType=S.padType2=a; if(VOICES[b]) S.voice=b; if(VOICES[c]) S.melVoice=c; fillVoiceSelects(); fillPadSelects(); if(ctx){ prepare(); refreshPad(); } }
 bassNote=function(t,len,m,kind,glide,vel=1){ const c=bassCur, s=basseDe();
@@ -129,6 +129,7 @@ bassNote=function(t,len,m,kind,glide,vel=1){ const c=bassCur, s=basseDe();
   if(kind==="808"&&glide&&c&&c.end>t-.005){ envoie("G",c.id,t,m,len); c.end=t+len; return; }
   const id=ident=ident%1e6+1; note(bassBus,"b:"+(["808","log","synth"].includes(kind)?kind:"acou"),id,t,m,vel,len); bassCur={id,end:t+len}; };
 chordStab=function(t,len,kind,vel=1){ const ns=voicing(S.chord);
+  const P=PADS[S.padType]; if(P&&P.son){ const k=tenues; tenues=[]; try{ accordSon(P.son,.8*vel*Math.min(1,Math.sqrt(4/Math.max(1,ns.length))),t,ns); tenues.forEach(([id,r])=>envoie("R",id,t+len,r)); } finally { tenues=k; } return; } // le son d'accord choisi
   if(kind==="guitar"){ ns.concat([ns[0]+12]).forEach((m,k)=>playVoice(VOICES.nylon,m,.75*vel,.55,t+k*.014,chordBus)); return; }
   if(kind==="pluck"||kind==="rhodes"||kind==="steel"){ ns.forEach(m=>playVoice(VOICES[kind],m+(kind==="rhodes"?0:12),.7*vel,kind==="steel"?.45:.6,t,chordBus)); return; }
   const b=S.p.bright; ns.forEach(m=>kind==="skank"?note(chordBus,"s:skank",0,t,m+12,vel,Math.min(len,.11)*.8):kind==="pad"?note(chordBus,"s:pad",0,t,m,vel,len*.8,0,1300+b*800):note(chordBus,"s:keys",0,t,m,vel,len*.8,0,1100+b*1500)); };

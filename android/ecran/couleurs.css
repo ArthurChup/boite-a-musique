@@ -32,3 +32,5 @@
 #v2.moogmode .card{background:rgba(255,250,240,.06);border-color:rgba(217,168,54,.35)}
 #v2.moogmode .pad.kill{box-shadow:0 0 0 2px rgba(241,230,205,.4) inset,0 4px 0 #160203}
 #v2.moogmode .bk{background:linear-gradient(180deg,#74161a,#2b0506)}
+/* ----- Basse et accords automatiques, dans le cadre Mélodie ----- */
+#v2auto{display:flex;flex-wrap:wrap;gap:8px 18px;margin-top:12px}#v2 #v2auto .sw{margin-left:0;font-size:13px}
