@@ -690,7 +690,7 @@ const PADS={
   verre: {name:"Verre (sinus)",   w:["sine","sine"], mult2:2, cut:5000, att:.15, lv:.08},
 };
 // Tous les sons de la plaque peuvent aussi servir pour les accords (joués d'un coup, comme une main qui frappe l'accord).
-function padTypes(){ return Object.keys(PADS).map(k=>[k,PADS[k].name]).concat(VOICE_KEYS.map(k=>["v:"+k,"Frappé : "+VOICES[k].name])); }
+function padTypes(){ /* sons « Frappé » retirés (Arthur, 31/12), sauf ceux encore utilisés */ const used=new Set([S.padType,S.padType2]); try{ for(let i=0;i<localStorage.length;i++){ const k=localStorage.key(i); if(k.startsWith("ruthichord-mem-")){ const m=JSON.parse(localStorage.getItem(k)||"{}"); used.add(m.padType); used.add(m.padType2); } } }catch(e){} return Object.keys(PADS).map(k=>[k,PADS[k].name]).concat(VOICE_KEYS.filter(k=>used.has("v:"+k)).map(k=>["v:"+k,"Frappé : "+VOICES[k].name])); }
 S.padType="omni"; S.padType2="v:harpe"; S.p.padMix=0;
 function padLayer(type, level, t, notes, hasBass=true){
   if(level<0.02) return;
