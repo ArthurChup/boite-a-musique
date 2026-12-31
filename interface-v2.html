@@ -141,8 +141,10 @@ body.v2 #legacy .drawClose{position:sticky;top:0;float:right;z-index:2;backgroun
 #v2 .instr input[type=range]{accent-color:var(--or);width:100%}
 #v2 .instr #melUi>label{font-size:12px;color:#f3d6cf}
 /* préréglages */
-#v2 .presets{grid-column:1;display:grid;grid-template-columns:repeat(6,1fr);gap:.9vw}
-#v2 .ps{border-radius:16px;background:var(--ivoire);color:var(--rouge);display:flex;flex-direction:column;justify-content:center;padding:1.2vh .9vw;box-shadow:0 4px 0 #c9b384;gap:2px;border:none;text-align:left;min-height:13vh;user-select:none;-webkit-user-select:none;touch-action:manipulation}
+#v2 .presets{grid-column:1;display:grid;grid-auto-flow:column;grid-auto-columns:calc((100% - 5*.9vw)/6);gap:.9vw;overflow-x:auto;overflow-y:hidden;scroll-snap-type:x mandatory;scrollbar-width:none;padding-bottom:5px;touch-action:pan-x;min-width:0}
+#v2 .presets::-webkit-scrollbar{display:none}
+#v2 .ps{scroll-snap-align:start}
+#v2 .ps{border-radius:16px;background:var(--ivoire);color:var(--rouge);display:flex;flex-direction:column;justify-content:center;padding:1.2vh .9vw;box-shadow:0 4px 0 #c9b384;gap:2px;border:none;text-align:left;min-height:13vh;user-select:none;-webkit-user-select:none;touch-action:pan-x}
 #v2 .ps i{font-style:normal;font-size:26px}#v2 .ps b{font-size:16px;line-height:1.15}#v2 .ps small{font-size:11px;color:#a76a6a;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #v2 .ps.cur{background:linear-gradient(180deg,#f6e3b0,var(--or));color:var(--noyer)}#v2 .ps.cur small{color:#6e4a10}
 #v2 .ps.empty{background:transparent;border:2px dashed rgba(241,230,205,.7);color:var(--creme);box-shadow:none}#v2 .ps.empty small{color:#f3d6cf}
@@ -263,7 +265,7 @@ body.v2 #stageBtn{display:none!important}
   <h1>Ruthi<span>chord</span></h1>
   <div style="color:var(--muted);max-width:460px">Branche le clavier, puis touche le bouton pour réveiller le son.</div>
   <button id="startBtn">Jouer ✨</button>
-  <div style="font-size:12px;margin-top:8px">Version 45 · interface v2 · 31/12</div>
+  <div style="font-size:12px;margin-top:8px">Version 49 · interface v2 · 31/12</div>
 </div>
 
 <header>
@@ -1400,7 +1402,7 @@ function fxFromCC(d1,d2){
 // Intermédiaire : un seul son par instrument (pas de mélange accords, cordes/arpège, mélodie),
 // les 3 instruments côte à côte, et moins de réglages techniques.
 const IS_ANDROID=/Android/i.test(navigator.userAgent), LOOKAHEAD=IS_ANDROID?0.4:0.12; // avance de programmation, plus grande que le tampon audio
-const APP_VERSION="Version 45 · interface v2 · 31/12";
+const APP_VERSION="Version 49 · interface v2 · 31/12";
 const UI_LEVEL = "inter"; // fichier dédié à l'interface intermédiaire
 const INTER_HIDDEN_KNOBS=["mix","padMix"];
 function interClamp(){ if(UI_LEVEL!=="inter") return; S.p.mix=0; S.p.padMix=0; S.padType2=S.padType; if(S.melVoice==="plaque") S.melVoice=S.voice; }
@@ -1465,7 +1467,7 @@ function memLoad(i){
 }
 function memUi(flashI){
   document.querySelectorAll(".mem").forEach(b=>{ const i=+b.dataset.m; b.classList.toggle("full",!!localStorage.getItem(memKey(i))); });
-  if(flashI!=null){ const b=document.querySelector(`.mem[data-m="${flashI}"]`); b.classList.add("flash"); setTimeout(()=>b.classList.remove("flash"),400); }
+  if(flashI!=null){ const b=document.querySelector(`.mem[data-m="${flashI}"]`); if(b) b.classList.add("flash"); if(b) setTimeout(()=>b.classList.remove("flash"),400); }
 }
 // appui court = rappeler, appui long (1 s) = sauver
 const holdT={};
@@ -1798,34 +1800,55 @@ function init(){
 // Règle : l'écran ne fabrique aucun son lui-même. Il ne fait qu'appeler les fonctions globales
 // (onMidi, padCommand, setRhythm, memLoad/memSave, applyFx, onParam…), que l'appli native remplace.
 const V2_PADS=[["Rythme",0],["Tenu",1],["Arpège",2],["Couper",3],["Boucle",4],["Stop",5],["Annuler",6],["Effacer",7]];
+// 5 préréglages de départ (provisoires : le fil de l'appli envoie les définitifs)
 const V2_FACTORY=[
   {name:"Nuit électro",icon:"🌙",set:{voice:"synth80",padType:"chaud",rhythm:"Trap",rhythmOn:true,fx:{filter:{on:true,amt:.35},delay:{on:true,amt:.3}}}},
-  {name:"Afro soleil",icon:"☀️",set:{voice:"kora",padType:"omni",rhythm:"Amapiano",rhythmOn:true,arp:{on:true,mode:"up",rate:4,oct:2}}},
+  {name:"Groove du soir",icon:"🌇",set:{voice:"kora",padType:"omni",rhythm:"Amapiano",rhythmOn:true,arp:{on:true,mode:"up",rate:4,oct:2}}},
   {name:"Balade piano",icon:"🎹",set:{voice:"piano",padType:"cordes",rhythm:"Ballade",rhythmOn:false,kb:"split",melVoice:"piano"}},
   {name:"Nappe planante",icon:"🌊",set:{voice:"verre",padType:"choeur",rhythm:"Ballade",rhythmOn:false,fx:{reverb:{on:true,amt:.7}}}},
-  {name:"Groove dancehall",icon:"🥁",set:{voice:"steel",padType:"orgue",rhythm:"Dancehall",rhythmOn:true}},
-  null];
+  {name:"Groove dancehall",icon:"🥁",set:{voice:"steel",padType:"orgue",rhythm:"Dancehall",rhythmOn:true}}];
+const V2_OLD_NAMES=["Nuit électro","Afro soleil","Balade piano","Nappe planante","Groove dancehall"];
 let v2cur=-1, v2padsOk=false;
 function v2el(tag,cls,html){ const e=document.createElement(tag); if(cls) e.className=cls; if(html!=null) e.innerHTML=html; return e; }
 function v2memName(i){ try{ return JSON.parse(localStorage.getItem("ruthichord-v2name-"+i)); }catch(e){ return null; } }
+function v2base(){ const base={voice:S.voice,sub:S.sub,p:{...S.p},rhythm:S.rhythm,rhythmOn:false,mode:S.mode,tonic:S.tonic,latch:false,arp:{on:false,mode:ARP.mode,rate:ARP.rate,oct:ARP.oct},padType:S.padType,padType2:S.padType,drumSrc:S.drumSrc,variant:S.variant,fill:false,voicingType:S.voicingType,kb:S.kb,melVoice:S.melVoice,fx:JSON.parse(JSON.stringify(FX))};
+  for(const k in base.fx) base.fx[k].on=false; return base; }
+function v2factoryWrite(i,f){ const m=v2base(), s=f.set;
+  for(const k in s){ if(k==="fx"){ for(const q in s.fx) if(m.fx[q]) Object.assign(m.fx[q],s.fx[q]); } else if(k==="arp") Object.assign(m.arp,s.arp); else m[k]=s[k]; }
+  if(!VOICES[m.voice]&&!(window.SONS&&SONS[m.voice])) m.voice=S.voice; if(!VOICES[m.melVoice]&&!(window.SONS&&SONS[m.melVoice])) m.melVoice=m.voice; m.padType2=m.padType;
+  localStorage.setItem(memKey(i),JSON.stringify(m)); localStorage.setItem("ruthichord-v2name-"+i,JSON.stringify({name:f.name,icon:f.icon,factory:f.name})); }
+// Ordre des tuiles : liste de numéros de mémoire (ruthichord-mem-N), autant qu'on veut.
+function v2order(){ let o=null; try{ o=JSON.parse(localStorage.getItem("ruthichord-v2order")); }catch(e){}
+  if(!Array.isArray(o)){ o=[]; for(let i=0;i<6;i++) if(localStorage.getItem(memKey(i))) o.push(i); } return o.filter(i=>localStorage.getItem(memKey(i))); }
+function v2orderSet(o){ localStorage.setItem("ruthichord-v2order",JSON.stringify(o)); }
 function v2seed(){
-  if(localStorage.getItem("ruthichord-v2seeded")) return;
-  const base={voice:S.voice,sub:S.sub,p:{...S.p},rhythm:S.rhythm,rhythmOn:false,mode:S.mode,tonic:S.tonic,latch:false,arp:{on:false,mode:ARP.mode,rate:ARP.rate,oct:ARP.oct},padType:S.padType,padType2:S.padType,drumSrc:S.drumSrc,variant:S.variant,fill:false,voicingType:S.voicingType,kb:S.kb,melVoice:S.melVoice,fx:JSON.parse(JSON.stringify(FX))};
-  for(const k in base.fx){ base.fx[k].on=false; }
-  V2_FACTORY.forEach((f,i)=>{ if(!f||localStorage.getItem(memKey(i))) return;
-    const m=JSON.parse(JSON.stringify(base)); const s=f.set;
-    for(const k in s){ if(k==="fx"){ for(const q in s.fx) Object.assign(m.fx[q],s.fx[q]); } else if(k==="arp") Object.assign(m.arp,s.arp); else m[k]=s[k]; }
-    m.padType2=m.padType; if(!VOICES[m.melVoice]) m.melVoice=m.voice;
-    localStorage.setItem(memKey(i),JSON.stringify(m)); localStorage.setItem("ruthichord-v2name-"+i,JSON.stringify({name:f.name,icon:f.icon})); });
-  localStorage.setItem("ruthichord-v2seeded","1");
-}
-function v2presetsUi(){
-  document.querySelectorAll("#v2 .ps").forEach(t=>{ const i=+t.dataset.m; let m=null; try{ m=JSON.parse(localStorage.getItem(memKey(i))); }catch(e){}
-    const nm=v2memName(i)||{name:"Mémoire "+(i+1),icon:"⭐"};
-    t.classList.toggle("empty",!m); t.classList.toggle("cur",i===v2cur&&!!m);
-    t.innerHTML = m ? `<i>${nm.icon}</i><b>${nm.name}</b><small>${(VOICES[m.voice]||{}).name||""} · ${m.rhythmOn?m.rhythm:"sans rythme"}</small>`
-                    : `<i>＋</i><b>Nouveau</b><small>appui long = enregistrer</small>`; });
-}
+  if(localStorage.getItem("ruthichord-v2seed2")===V2_SEED_VER) return;
+  const fresh=!localStorage.getItem("ruthichord-v2seeded")&&!localStorage.getItem("ruthichord-v2seed2");
+  V2_FACTORY.forEach((f,i)=>{ const nm=v2memName(i), has=localStorage.getItem(memKey(i));
+    // on ne remplace que les tuiles de départ jamais modifiées (nom d'origine, pas réenregistrées)
+    const untouched = !has || (nm && (nm.factory ? nm.factory===nm.name && !nm.edited : V2_OLD_NAMES.includes(nm.name)));
+    if(fresh||untouched) v2factoryWrite(i,f); });
+  const o=v2order(); for(let i=0;i<V2_FACTORY.length;i++) if(!o.includes(i)) o.splice(i,0,i); v2orderSet(o.filter(i=>localStorage.getItem(memKey(i))));
+  localStorage.setItem("ruthichord-v2seeded","1"); localStorage.setItem("ruthichord-v2seed2",V2_SEED_VER); }
+const V2_SEED_VER="2";
+function v2tileHtml(i){ let m=null; try{ m=JSON.parse(localStorage.getItem(memKey(i))); }catch(e){}
+  const nm=v2memName(i)||{name:"Ma scène",icon:"⭐"}; const vn=(window.SONS&&SONS[m&&m.voice]||VOICES[m&&m.voice]||{}).name||"";
+  return `<i>${nm.icon}</i><b>${nm.name}</b><small>${vn} · ${m&&m.rhythmOn?m.rhythm:"sans rythme"}</small>`; }
+function v2presetsUi(scrollEnd){
+  const ps=$("v2presets"); ps.innerHTML=""; const o=v2order();
+  o.forEach(i=>{ const t=v2el("button","ps"+(i===v2cur?" cur":""),v2tileHtml(i)); t.dataset.m=i; ps.appendChild(t); v2tileBind(t,i); });
+  const nw=v2el("button","ps empty","<i>＋</i><b>Nouveau</b><small>garde les réglages actuels</small>"); ps.appendChild(nw); v2tileBind(nw,null);
+  if(scrollEnd) ps.scrollTo({left:ps.scrollWidth,behavior:"smooth"}); }
+function v2tileBind(t,i){ let tm=null,long=false,x0=0,y0=0,moved=false;
+  t.addEventListener("pointerdown",e=>{ long=false; moved=false; x0=e.clientX; y0=e.clientY; if(i==null) return;
+    tm=setTimeout(()=>{ if(moved) return; long=true; memSave(i); const nm=v2memName(i)||{name:"Ma scène",icon:"⭐"}; nm.edited=true; localStorage.setItem("ruthichord-v2name-"+i,JSON.stringify(nm)); v2cur=i; v2presetsUi(); toast("« "+nm.name+" » remplacé par les réglages actuels"); },800); });
+  t.addEventListener("pointermove",e=>{ if(Math.abs(e.clientX-x0)>10||Math.abs(e.clientY-y0)>10){ moved=true; clearTimeout(tm); } });
+  ["pointercancel","pointerleave"].forEach(ev=>t.addEventListener(ev,()=>{ clearTimeout(tm); moved=true; }));
+  t.addEventListener("pointerup",()=>{ clearTimeout(tm); if(long||moved) return;
+    if(i==null){ const o=v2order(); let n=6; const used=new Set(o); for(let k=0;k<200;k++) if(!used.has(k)&&!localStorage.getItem(memKey(k))&&k>=V2_FACTORY.length){ n=k; break; }
+      memSave(n); localStorage.setItem("ruthichord-v2name-"+n,JSON.stringify({name:"Ma scène "+(o.length+1),icon:"⭐"})); o.push(n); v2orderSet(o); v2cur=n; v2presetsUi(true); toast("Nouvelle tuile créée"); return; }
+    memLoad(i); v2cur=i; v2presetsUi(); toast((v2memName(i)||{name:"Préréglage"}).name); });
+  t.addEventListener("contextmenu",e=>e.preventDefault()); }
 function v2pianoBuild(){
   const p=$("v2piano"); p.innerHTML=""; const base=kbBase; let w=0; const blacks=[];
   for(let n=base;n<=base+24;n++){ const pc=n%12, black=[1,3,6,8,10].includes(pc);
@@ -1932,12 +1955,7 @@ function setupV2Ui(){
   $("v2kmode").onclick=()=>$("knobModeBtn").click();
   v2knobsBuild();
   // préréglages = mémoires 1 à 6 (appui = rappeler, appui long = enregistrer)
-  v2seed(); const ps=$("v2presets");
-  for(let i=0;i<6;i++){ const t=v2el("button","ps"); t.dataset.m=i; ps.appendChild(t); let tm=null,long=false;
-    t.addEventListener("pointerdown",()=>{ long=false; tm=setTimeout(()=>{ long=true; memSave(i); const old=v2memName(i); if(!old) localStorage.setItem("ruthichord-v2name-"+i,JSON.stringify({name:"Ma scène "+(i+1),icon:"⭐"})); v2cur=i; v2presetsUi(); t.classList.add("flash"); setTimeout(()=>t.classList.remove("flash"),500); toast("Préréglage enregistré"); },700); });
-    t.addEventListener("pointerup",()=>{ clearTimeout(tm); if(!long){ if(localStorage.getItem(memKey(i))){ memLoad(i); v2cur=i; v2presetsUi(); toast((v2memName(i)||{name:"Mémoire "+(i+1)}).name); } else toast("Appui long pour enregistrer ici"); } });
-    t.addEventListener("pointerleave",()=>clearTimeout(tm)); t.addEventListener("contextmenu",e=>e.preventDefault()); }
-  v2presetsUi();
+  v2seed(); v2presetsUi();
   v2pianoBuild(); v2pianoInput();
   setupV2Loops();
   setInterval(v2tick,60); v2tick();
@@ -2048,7 +2066,7 @@ function setupV2Loops(){
   $("v2tbRec").onclick=pad(4); $("v2tbStop").onclick=pad(5); $("v2tbUndo").onclick=pad(6); $("v2tbClr").onclick=pad(7);
   $("v2tbMic").onclick=()=>$("micBtn").click(); $("v2tbExp").onclick=()=>$("exportLoop").click();
   document.querySelectorAll("#v2 .md[data-mode]").forEach(b=>b.onclick=()=>{ if(b.dataset.mode==="moog"){ toast("Mode Moog : bientôt"); return; } v2setMode(b.dataset.mode); });
-  let sx=null,sy=0; [sec,$("v2instr"),$("v2presets")].forEach(z=>{
+  let sx=null,sy=0; [sec,$("v2instr")].forEach(z=>{
     z.addEventListener("pointerdown",e=>{ if(e.target.closest("select,input,button")){ sx=null; return; } sx=e.clientX; sy=e.clientY; });
     z.addEventListener("pointerup",e=>{ if(sx==null) return; const dx=e.clientX-sx, dy=e.clientY-sy; sx=null; if(Math.abs(dx)>90&&Math.abs(dx)>2*Math.abs(dy)) v2setMode(v2mode==="omni"?"loop":"omni"); }); });
   setInterval(v2loopTick,60);
@@ -2178,7 +2196,7 @@ function avancer(){ const fin=ctx.currentTime+AVANCE;
 function rejouer({t:x,e,l,neuf,doigts}){ const t=Math.max(depart+x,ctx.currentTime); if(neuf){ couches().forEach(k=>lacheCouche(k,t)); return; } if(doigts){ H.a(t,1,finDoigts); return; }
   const g=gainDe(l); if((!g&&e.type!=="release")||(VU.get(e)??-9)>t-.05) return; // déjà entendu en le jouant
   if(l===L.dub&&((l.ouvert&&(e.type==="chord"||e.type==="release"))||(e.type==="arp"&&ARP.on&&(aMoi()||suit())))) return; // les doigts ou l'arpège le jouent encore
-  L.replaying=true; try{ H.a(t,g||1,()=>withSnap(e.s,()=>{ if(e.type==="chord"){ accorde(l,e,t); } else if(e.type==="release"||e.type==="stop") lacheCouche(l,t); else if(e.type==="pluck") pluck(e.a,e.b); else if(e.type==="arp") playBoth(e.a,e.b,t); else if(e.type==="note") melodyNote(e.a,e.b); else if(e.type==="moog"&&H.synthe) H.synthe(e,Math.max(.03,Math.min(e.d??9,L.len-e.t))); })); if(e.type==="chord"&&l===guide) mene(l); } finally { L.replaying=false; } }
+  L.replaying=true; try{ H.a(t,g||1,()=>withSnap(e.s,()=>{ if(e.type==="chord"){ accorde(l,e,t); } else if(e.type==="release"||e.type==="stop") lacheCouche(l,t); else if(e.type==="pluck") pluck(e.a,e.b); else if(e.type==="arp") playBoth(e.a,e.b,t); else if(e.type==="note") melodyNote(e.a,e.b,Math.max(.05,Math.min(e.d??.8,L.len-e.t))); else if(e.type==="moog"&&H.synthe) H.synthe(e,Math.max(.03,Math.min(e.d??9,L.len-e.t))); })); if(e.type==="chord"&&l===guide) mene(l); } finally { L.replaying=false; } }
 loopStart=function(){ if(!ctx||!pleines().length) return; if(L.state==="dub") dubCommit(); lancer(ctx.currentTime+.05); };
 loopHalt=function(garde){ clearInterval(horloge); horloge=null; file=[]; if(V) V.arrete(); if(ctx) couches().forEach(l=>lacheCouche(l,ctx.currentTime)); if(!garde) coupeMoi=false; if(S.held==="boucle"){ S.held=null; renderChord(); } };
 loopClear=function(){ annuleCompte(); loopHalt(); if(V) chantees().forEach(l=>V.rend(l.clip)); L.state="idle"; L.events=[]; L.base=[]; L.layers=[]; L.dub=null; guide=null; loopUi(); };
@@ -2214,7 +2232,7 @@ function nomDe(l){ const ty=JOUE.filter(t=>l.some(e=>e.type===t)); if(!ty.length
 window.loopNb=()=>pleines().length;
 window.loopLayers=function(){ return pleines().map((l,i)=>{ const ev=ordre([...l]), blocs=[];
   ev.forEach((e,k)=>{ if(e.type==="chord"){ const f=ev.slice(k+1).find(x=>x.type==="chord"||x.type==="release"||x.type==="stop"); blocs.push({t:e.t,d:(f?f.t:L.len)-e.t,type:"accord",label:chordSymbol(e.a)}); }
-    else if(e.type==="moog") blocs.push({t:e.t,d:Math.min(e.d??.25,L.len-e.t),type:"note",note:e.a}); else if(e.type==="arp") blocs.push({t:e.t,d:Math.min(.12,L.len-e.t),type:"corde",note:e.a}); else if(e.type==="note"||e.type==="pluck") blocs.push({t:e.t,d:Math.min(.25,L.len-e.t),type:e.type==="note"?"note":"corde",note:e.a}); });
+    else if(e.type==="moog") blocs.push({t:e.t,d:Math.min(e.d??.25,L.len-e.t),type:"note",note:e.a}); else if(e.type==="arp") blocs.push({t:e.t,d:Math.min(.12,L.len-e.t),type:"corde",note:e.a}); else if(e.type==="note"||e.type==="pluck") blocs.push({t:e.t,d:Math.min(e.d??.25,L.len-e.t),type:e.type==="note"?"note":"corde",note:e.a}); });
   let voix=null; if(l.clip!=null){ if(!l.onde||attente) l.onde=V.onde(l.clip,120); voix={t:l.decal||0,d:l.duree||L.len,onde:l.onde}; }
   return {i,...nomDe(l),blocs,voix,muet:!!l.mute,solo:!!l.solo,vol:l.vol??1}; }); };
 function appliquer(){ if(V) chantees().forEach(l=>V.gain(l.clip,gainDe(l))); couches().forEach(l=>{ if(!gainDe(l)) lacheCouche(l,ctx.currentTime); }); refaire(); }
