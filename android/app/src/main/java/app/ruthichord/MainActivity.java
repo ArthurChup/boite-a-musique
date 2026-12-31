@@ -134,6 +134,26 @@ public class MainActivity extends Activity {
         @JavascriptInterface public String midiNoms() { return noms(); }
         @JavascriptInterface public float clipPrend(int c, double t, double n) { return Moteur.clipPrend(c, t, n); }
         @JavascriptInterface public void clipFin(int c) { Moteur.clipFin(c); }
+        @JavascriptInterface public String clipOnde(int c, int points) { return Moteur.clipOnde(c, points); }
+        // Boucles gardées : un dossier privé de l'appli, « id.json » et une voix par fichier « id-n.voix ».
+        private File boucle(String nom) { if (!nom.matches("[a-z0-9]+(-[0-9]+\\.voix|\\.json)")) throw new IllegalArgumentException(nom); File d = new File(getFilesDir(), "boucles"); d.mkdirs(); return new File(d, nom); }
+        @JavascriptInterface public boolean voixEcrit(String id, int n, int c) { return Moteur.clipEcrit(c, boucle(id + "-" + n + ".voix").getPath()); }
+        @JavascriptInterface public boolean voixLit(String id, int n, int c) { return Moteur.clipLit(c, boucle(id + "-" + n + ".voix").getPath()); }
+        // Écrit d'abord à côté puis renomme : une coupure ne laisse jamais une boucle à moitié écrite.
+        @JavascriptInterface public boolean boucleEcrit(String id, String json) {
+            File f = boucle(id + ".json"), t = new File(f.getPath() + ".tmp");
+            try (java.io.FileOutputStream o = new java.io.FileOutputStream(t)) { o.write(json.getBytes(java.nio.charset.StandardCharsets.UTF_8)); o.getFD().sync(); } catch (IOException x) { t.delete(); return false; }
+            return t.renameTo(f);
+        }
+        @JavascriptInterface public String boucleLit(String id) { try { return new String(java.nio.file.Files.readAllBytes(boucle(id + ".json").toPath()), java.nio.charset.StandardCharsets.UTF_8); } catch (IOException x) { return ""; } }
+        @JavascriptInterface public String boucleIds() {
+            StringBuilder b = new StringBuilder(); String[] l = new File(getFilesDir(), "boucles").list();
+            if (l != null) for (String s : l) if (s.endsWith(".json")) b.append(b.length() > 0 ? "," : "").append(s, 0, s.length() - 5);
+            return b.toString();
+        }
+        @JavascriptInterface public void boucleEfface(String id) {
+            boucle(id + ".json").delete(); File[] l = new File(getFilesDir(), "boucles").listFiles(); if (l != null) for (File f : l) if (f.getName().startsWith(id + "-")) f.delete();
+        }
         // Renvoie le nom du micro branché, « interne », « autorisation », ou « !erreur ».
         @JavascriptInterface public String micro(boolean on) {
             if (!on) { micro = false; entree = 0; Moteur.micro(false, 0); return ""; }

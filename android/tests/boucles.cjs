@@ -1,0 +1,21 @@
+// Boucles : longueur choisie, décompte, couches, sauvegarde et rechargement, avec un faux moteur. boucles.cjs index.html
+const {chromium}=require('playwright');(async()=>{const b=await chromium.launch(),p=await b.newPage({viewport:{width:1280,height:800}});let err=0;p.on('pageerror',e=>{err++;console.log('ERREUR',e.message)});
+await p.addInitScript(()=>{const t0=performance.now(),F={},V={},C={};const T=()=>Math.floor((performance.now()-t0)/4)*.004;window.O=[];window.V=V;window.F=F;window.Natif={lot:s=>s.split("\n").forEach(l=>O.push([T(),l])),temps:T,midiNoms:()=>"MPK",etat:()=>"{}",micro:o=>o?"casque":"",wavDebut:()=>true,wavFin:()=>"x",
+ clipPrend:(c,d,n)=>{C[c]="voix"+n.toFixed(2);return .3},clipFin:c=>{delete C[c]},clipOnde:(c,n)=>Array(n).fill(50).join(","),voixEcrit:(i,n,c)=>C[c]?(V[i+"-"+n]=C[c],true):false,voixLit:(i,n,c)=>V[i+"-"+n]?(C[c]=V[i+"-"+n],true):false,boucleEcrit:(i,j)=>{F[i]=j;return true},boucleLit:i=>F[i]||"",boucleIds:()=>Object.keys(F).join(","),boucleEfface:i=>{delete F[i];for(const k in V)if(k.startsWith(i+"-"))delete V[k]}};window.C=C});
+await p.goto('file://'+process.argv[2]);await p.click('#startBtn');
+const J=await p.evaluate(async()=>{const d=ms=>new Promise(r=>setTimeout(r,ms)),J=[],ok=(c,n)=>J.push((c?"ok   ":"FAUX ")+n),m=(a,b,c)=>midiRecu(a,b,c,"MPK"),T=()=>ctx.currentTime;
+ pickRhythm("Pop",false);S.p.tempo=1;onParam("tempo");setRhythm(true);await d(400);S.latch=false;
+ loopSetBars(1);loopCount(true);const bar=stepDur()*barLen(CUR());O.length=0;loopMain();ok(L.state==="armed","décompte lancé");const cl=O.map(x=>x[1]).filter(l=>l.startsWith("D3,"));await d(0);const c2=O.map(x=>x[1]).filter(l=>l.startsWith("D3,"));ok(c2.length===4,"4 clics : "+c2.length);
+ const der=+c2[3].split(",")[2],deb=der+bar/4;while(T()<deb+.15)await d(5);ok(L.state==="rec"&&Math.abs(L.t0-deb)<.003,"enregistre juste après le 4e clic");
+ const g=((L.t0-(nextT-step*stepDur()))/barDur());ok(Math.abs(g-Math.round(g))<.01,"calé sur le rythme");
+ m(0x90,48,100);await d(400);m(0x80,48,0);while(L.state==="rec")await d(5);ok(L.state==="play"&&Math.abs(L.len-bar)<1e-6,"se ferme seule après 1 mesure");
+ toggleMic();loopMain();await d(150);m(0x90,60,100);await d(100);m(0x80,60,0);await d(bar*1000+100);loopMain();toggleMic();await d(900);let y=loopLayers();J.push("     couches : "+y.map(l=>l.type+"/"+l.son+"/"+l.blocs.length+(l.voix?"+voix":"")).join(" · "));ok(y.length>=2&&y[0].type==="accords"&&y[0].blocs[0].d>.2&&y[1].voix,"couches lisibles");
+ const acc=async()=>{O.length=0;await d(bar*1000+100);return O.filter(x=>/^N0,1,/.test(x[1])).length};const n1=await acc();y.forEach(l=>loopMute(l.i,true));await d(100);const n0=await acc();y.forEach(l=>loopMute(l.i,false));const n2=await acc();ok(n1>0&&n0===0&&n2>0,"couper puis rallumer : "+[n1,n0,n2]);
+ O.length=0;loopSolo(0,true);await d(50);ok(O.some(x=>/^V\d+,0$/.test(x[1])),"isoler coupe la voix");loopSolo(0,false);O.length=0;loopVol(1,.5);await d(20);ok(O.some(x=>/^V\d+,0.5$/.test(x[1])),"volume de la voix");
+ const av=JSON.stringify(loopLayers()),id=await loopSave("Essai é");ok(!!id&&loopList().length===1&&loopList()[0].nom==="Essai é"&&loopList()[0].voix,"gardée : "+JSON.stringify(loopList()[0]));
+ loopClear();await d(400);ok(L.state==="idle"&&!Object.keys(C).length,"effacée, voix libérées");S.p.tempo=.3;onParam("tempo");pickRhythm("Drill",false);setRhythm(false);
+ ok(loopLoad(id)&&L.state==="stopped"&&S.rhythm==="Pop"&&S.rhythmOn&&S.p.tempo===1,"rechargée avec rythme et tempo");ok(JSON.stringify(loopLayers())===av,"couches identiques");
+ O.length=0;loopStart();await d(bar*1000+200);ok(O.some(x=>x[1][0]==="C")&&O.some(x=>/^N0,1,/.test(x[1])),"rejoue accords et voix");
+ loopRename(id,"Autre");ok(loopList()[0].nom==="Autre","renommée");const k=loopLayers().length;loopRemove(0);ok(loopLayers().length===k-1&&L.state==="play","supprimer la base garde le reste");while(loopLayers().length)loopRemove(0);ok(L.state==="idle","plus de couche = vide");loopDelete(id);ok(!loopList().length&&!Object.keys(V).length,"supprimée de la mémoire");
+ loopMain();await d(50);O.length=0;loopMain();await d(20);ok(L.state==="idle"&&O.some(x=>x[1].startsWith("F3")),"décompte annulable");return J});
+console.log(J.join("\n"));await b.close();process.exit(err||J.some(x=>x.startsWith("FAUX"))?1:0)})()

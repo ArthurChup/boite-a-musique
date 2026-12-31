@@ -6,3 +6,9 @@
 - Percussions : `node outils/percussions.cjs $PWD/../avancee.html $PWD/app/src/main/assets/banque.bin`
 - Fabrication : `ANDROID_HOME=… CLE=…/ruthichord.jks CLE_MDP=… gradle -Pndk=27.3.13750724 :app:assembleRelease` (la clé n'est jamais dans ce dépôt)
 - Tests sur ordinateur : `g++ -std=c++17 -O3 -ffast-math -fno-finite-math-only -o /tmp/rendu tests/rendu.cpp` (idem `micro.cpp`), puis `tests/compare.cjs` (chaque son contre la version web) et `tests/scenario.cjs` (rythme, boucle, micro, effets).
+
+## Boucles : fonctions pour l'écran
+
+Définies dans `natif.js` : `loopLayers()`, `loopMute(i)`, `loopSolo(i)`, `loopVol(i,v)`, `loopRemove(i)`, `loopSetBars(n)`, `loopCount(on)`, `await loopSave(nom)`, `loopList()`, `loopLoad(id)`, `loopRename(id,nom)`, `loopDelete(id)`.
+Les boucles gardées sont dans le dossier privé de l'appli (`files/boucles/`) : un `.json` et un `.voix` par couche chantée. Désinstaller l'appli les efface.
+Essais : `node tests/boucles.cjs <index.html>` et `tests/voix.cpp`.

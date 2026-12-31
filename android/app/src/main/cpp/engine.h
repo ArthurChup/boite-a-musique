@@ -1,6 +1,7 @@
 // Moteur son de Ruthichord. Dans render() : ni allocation, ni verrou, ni accès fichier.
 // L'écran décide quoi jouer et quand ; le moteur joue chaque événement à l'échantillon près.
 #pragma once
+#include <cstdio>
 #include <atomic>
 #include <cstring>
 #include <memory>
@@ -20,7 +21,7 @@ struct Patch { // recette d'un son, envoyée une fois par l'écran
   float shape = 0, fall = 1, fallT = 0, tgt = 1, tgtAt = 0, tgtTau = 0;
 };
 struct Ev {
-  enum K : uint8_t { NOTE, REL, GLIDE, SMP, FLUSH, KILL, PARAM, CLIP, CLIPSTOP } k = KILL; uint8_t group = 0, bus = 0; int16_t a = 0; int id = 0;
+  enum K : uint8_t { NOTE, REL, GLIDE, SMP, FLUSH, KILL, PARAM, CLIP, CLIPSTOP, CLIPGAIN } k = KILL; uint8_t group = 0, bus = 0; int16_t a = 0; int id = 0;
   double t = 0; float m = 0, g = 0, dur = 0, vib = 0, cut = 0;
 };
 enum Param { P_HARP = 0, P_CHORD, P_MEL, P_BASS, P_DRUM, P_DRY, P_WET, P_MASTER, P_CLIPS, P_BEAT, P_BAR, P_ANCHOR, P_FX = 16 }; // P_FX..P_FX+7 : dosage des effets, 0 = coupé
@@ -70,6 +71,22 @@ class Engine {
     for (int i = a; i < b; i++) { int64_t j = s0 + i; c.b[i] = j < 0 ? 0 : mic[j & mask]; }
     c.avail.store(b, std::memory_order_release); for (int i = 0; i < b; i++) pk = std::max(pk, std::fabs(c.b[i])); return pk;
   }
+  // Voix gardée en mémoire : fichier « RVOX », nombre d'échantillons, puis 16 bits mono 48 kHz. À appeler sur un clip complet.
+  bool clipWrite(int s, const char* path) {
+    if (s < 0 || s >= NCLIP) return false; auto& c = clips[s]; int32_t n = c.avail.load(); if (n < 1) return false; n = (int32_t)c.b.size();
+    std::vector<int16_t> v(n); for (int i = 0; i < n; i++) v[i] = (int16_t)std::lround(std::clamp(c.b[i], -1.f, 1.f) * 32767);
+    FILE* f = std::fopen(path, "wb"); if (!f) return false; bool ok = std::fwrite("RVOX", 1, 4, f) == 4 && std::fwrite(&n, 4, 1, f) == 1 && std::fwrite(v.data(), 2, n, f) == (size_t)n; return std::fclose(f) == 0 && ok;
+  }
+  bool clipRead(int s, const char* path) { // le clip doit être libre
+    if (s < 0 || s >= NCLIP) return false; FILE* f = std::fopen(path, "rb"); if (!f) return false; char h[4]; int32_t n = 0; std::vector<int16_t> v;
+    bool ok = std::fread(h, 1, 4, f) == 4 && !std::memcmp(h, "RVOX", 4) && std::fread(&n, 4, 1, f) == 1 && n > 0 && n <= (int32_t)mic.size(); if (ok) { v.resize(n); ok = std::fread(v.data(), 2, n, f) == (size_t)n; } std::fclose(f); if (!ok) return false;
+    auto& c = clips[s]; c.avail = 0; c.b.resize(n); for (int i = 0; i < n; i++) c.b[i] = v[i] / 32767.f; c.from = -1; c.avail.store(n, std::memory_order_release); return true;
+  }
+  // Contour de la voix pour le dessin : la crête de chacune des k tranches, de 0 à 100.
+  std::vector<int> clipShape(int s, int k) {
+    std::vector<int> r; if (s < 0 || s >= NCLIP || k < 1) return r; auto& c = clips[s]; int64_t n = (int64_t)c.b.size(), a = c.avail.load(); if (!n) return r; r.assign(k, 0);
+    for (int j = 0; j < k; j++) { float p = 0; for (int64_t i = j * n / k; i < std::min(a, (j + 1) * n / k); i++) p = std::max(p, std::fabs(c.b[i])); r[j] = (int)std::lround(std::min(p, 1.f) * 100); } return r;
+  }
   void clipFree(int s) { if (s >= 0 && s < NCLIP) { clips[s].avail = 0; std::vector<float>().swap(clips[s].b); } } // après CLIPSTOP + un court délai
 
   // ---- enregistrement de la sortie ----
@@ -93,7 +110,7 @@ class Engine {
   std::array<Smooth, 16> par; std::array<Smooth, 8> fx; Smooth mast; float kill = 1; bool killing = false;
   std::vector<int16_t> bank; std::vector<std::array<int, 2>> index;
   struct Hit { int s = -1, p = 0, bus = DRUM; float g = 0, r = 1; }; std::array<Hit, 32> hits; int hi = 0;
-  struct Play { int c = -1, p = 0, len = 0; float g = 0, fade = 1; bool stop = false; }; std::array<Play, 40> plays;
+  struct Play { int c = -1, p = 0, len = 0; float g = 0, fade = 1; bool stop = false; float gT = 0; }; std::array<Play, 40> plays;
   // effets
   Biquad ap[2][6], sw[2], tone[2], dlp[2]; std::array<float, BLK> fbL[1], fbR[1]; int fbi = 0; float lf[6]{}, swP = 0, vibP = 0; double lastDrive[2]{};
   std::vector<float> dl, dr = std::vector<float>(SR * 2 + 8), vl = std::vector<float>(4096), vr = std::vector<float>(4096); int di = 0, vi = 0; Smooth dT; Comp cFx, cOut; int hallTail = 0, delTail = 0;
@@ -118,7 +135,8 @@ class Engine {
       case Ev::GLIDE: for (auto& v : pool) if (v.on && v.id == e.id) { v.incTo = midiHz(e.m) / SR; v.gl = std::pow(v.incTo / (v.inc * v.drop), 1.f / (.09f * SR)); v.inc *= v.drop; v.drop = 1; v.nGate = v.n + (int)(e.dur * SR); v.rel = false; v.env = 1; v.aux = .8f; v.auxK = 0; } break;
       case Ev::SMP: killing = false; if (e.a >= 0 && e.a < (int)index.size()) { hits[hi] = {e.a, 0, e.bus, e.g, e.m > 0 ? e.m : 1}; hi = (hi + 1) % (int)hits.size(); } break;
       case Ev::PARAM: if (e.a < 16) { if (e.a == P_BEAT || e.a == P_BAR || e.a == P_ANCHOR) { if (e.a == P_ANCHOR) anchor = e.t; else par[e.a].jump(e.g); } else par[e.a].set(e.g); } else if (e.a < 24) fx[e.a - 16].set(e.g); break;
-      case Ev::CLIP: killing = false; if (e.a >= 0 && e.a < NCLIP) for (auto& p : plays) if (p.c < 0) { int off = std::max(0, (int)(e.dur * SR)), n = (int)clips[e.a].b.size(); if (off < n) p = {e.a, off, n, e.g, 1, false}; break; } break;
+      case Ev::CLIP: killing = false; if (e.a >= 0 && e.a < NCLIP) for (auto& p : plays) if (p.c < 0) { int off = std::max(0, (int)(e.dur * SR)), n = (int)clips[e.a].b.size(); if (off < n) p = {e.a, off, n, e.g, 1, false, e.g}; break; } break;
+      case Ev::CLIPGAIN: for (auto& p : plays) if (p.c == e.a) p.gT = e.g; break;
       case Ev::CLIPSTOP: for (auto& p : plays) if (p.c >= 0 && (e.a < 0 || p.c == e.a)) p.stop = true; break;
       default: break;
     }
@@ -196,7 +214,7 @@ class Engine {
     for (auto& h : hits) if (h.s >= 0) { auto [o, len] = index[h.s]; const int16_t* s = &bank[o]; int m = std::min(n, len - h.p); for (int i = 0; i < m; i++) b[h.bus][i] += s[h.p + i] * h.g * (1.f / 32768.f); h.p += m; if (h.p >= len) h.s = -1; }
     for (auto& c : plays) if (c.c >= 0) { auto& k = clips[c.c]; int av = k.avail.load(std::memory_order_acquire);
       for (int i = 0; i < n; i++) { if (c.p >= c.len) { c.c = -1; break; } if (c.stop) { c.fade -= 1 / (.01f * SR); if (c.fade <= 0) { c.c = -1; break; } }
-        float e = std::min(1.f, std::min(c.p + 1, c.len - c.p) / 240.f); if (c.p < av) cl[i] += k.b[c.p] * e * c.g * c.fade; c.p++; } }
+        float e = std::min(1.f, std::min(c.p + 1, c.len - c.p) / 240.f); c.g += .002f * (c.gT - c.g); if (c.p < av) cl[i] += k.b[c.p] * e * c.g * c.fade; c.p++; } }
     float pk = 0; const float ks = tauK(.05f); fxPrep(n); bool tp = tapOn.load(std::memory_order_acquire); uint32_t tw = tapW.load(std::memory_order_relaxed), tr = tapR.load(std::memory_order_acquire);
     for (int i = 0; i < n; i++) {
       float g[9]; for (int j = 0; j < 9; j++) g[j] = par[j].step(ks);

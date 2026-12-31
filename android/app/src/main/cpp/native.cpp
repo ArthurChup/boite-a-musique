@@ -89,6 +89,9 @@ J(jdouble, temps)(JNIEnv*, jclass) { return eng().clock.load(); }
 J(jstring, micro)(JNIEnv* e, jclass, jboolean on, jint dev) { std::string r; if (on) r = in.start(dev); else in.stop(); return e->NewStringUTF(r.c_str()); }
 J(jfloat, clipPrend)(JNIEnv*, jclass, jint c, jdouble t, jdouble n) { return eng().clipTake(c, t, n, out.latence() + in.latence()); }
 J(void, clipFin)(JNIEnv*, jclass, jint c) { eng().clipFree(c); }
+J(jboolean, clipEcrit)(JNIEnv* e, jclass, jint c, jstring p) { const char* s = e->GetStringUTFChars(p, nullptr); bool r = s && eng().clipWrite(c, s); if (s) e->ReleaseStringUTFChars(p, s); return r; }
+J(jboolean, clipLit)(JNIEnv* e, jclass, jint c, jstring p) { const char* s = e->GetStringUTFChars(p, nullptr); bool r = s && eng().clipRead(c, s); if (s) e->ReleaseStringUTFChars(p, s); return r; }
+J(jstring, clipOnde)(JNIEnv* e, jclass, jint c, jint k) { std::string r; for (int x : eng().clipShape(c, std::min((int)k, 2000))) r += (r.empty() ? "" : ",") + std::to_string(x); return e->NewStringUTF(r.c_str()); }
 J(jboolean, wavDebut)(JNIEnv* e, jclass, jstring p) { const char* c = e->GetStringUTFChars(p, nullptr); bool r = c && wav.start(c); if (c) e->ReleaseStringUTFChars(p, c); return r; }
 J(jboolean, wavFin)(JNIEnv*, jclass) { return wav.stop(); }
 J(jstring, etat)(JNIEnv* e, jclass) {

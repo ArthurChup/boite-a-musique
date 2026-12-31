@@ -9,6 +9,9 @@ final class Moteur {
     static native String micro(boolean on, int entree);
     static native float clipPrend(int clip, double debut, double duree);
     static native void clipFin(int clip);
+    static native boolean clipEcrit(int clip, String chemin);
+    static native boolean clipLit(int clip, String chemin);
+    static native String clipOnde(int clip, int points);
     static native boolean wavDebut(String chemin);
     static native boolean wavFin();
     static native String etat();

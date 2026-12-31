@@ -3,7 +3,7 @@
 //  N groupe,bus,recette,id,t,note,gain,durée,vibrato,coupure     jouer une note
 //  R id,t,relâchement     G id,t,note,durée (glissé)     D groupe,échantillon,t,gain,vitesse
 //  S réglage,valeur       A t (repère des temps)         F groupe,t (oublier la suite)   K (tout couper)
-//  C clip,t,gain,début    X clip,t (‑1 = tous)
+//  C clip,t,gain,début    X clip,t (‑1 = tous)    V clip,gain (volume d'une voix qui joue)
 #pragma once
 #include <cstdlib>
 #include "engine.h"
@@ -29,6 +29,7 @@ inline void ordres(const char* s, Engine& e) {
       case 'K': ev.k = Ev::KILL; e.send(ev); break;
       case 'C': ev.k = Ev::CLIP; ev.a = (int16_t)v[0]; ev.t = v[1]; ev.g = (float)v[2]; ev.dur = (float)v[3]; e.send(ev); break;
       case 'X': ev.k = Ev::CLIPSTOP; ev.a = (int16_t)v[0]; ev.t = v[1]; e.send(ev); break;
+      case 'V': ev.k = Ev::CLIPGAIN; ev.a = (int16_t)v[0]; ev.g = (float)v[1]; e.send(ev); break;
       default: break;
     }
   }

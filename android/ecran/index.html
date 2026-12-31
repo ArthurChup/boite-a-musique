@@ -217,6 +217,8 @@ body.v2.drawer #legacy main>*,body.v2.drawer #legacy #rightCol{grid-column:auto!
 #v2 #mode{max-width:120px}#v2 #rhythm{max-width:125px}#v2 #variant{max-width:80px}
 #v2 #chordName{font-size:38px}
 #v2 header{gap:8px}#v2 #midi{max-width:140px}#v2 .logo{font-size:21px}
+#v2 .lband{display:grid;grid-template-columns:auto 1fr auto;grid-template-areas:"beats . btn" "lst lst lst";row-gap:.6vh}
+#v2 .lband .beats{grid-area:beats}#v2 .lband .lbtn{grid-area:btn}#v2 .lband .lst{grid-area:lst}
 
 body.v2 #stageBtn{display:none!important}
 </style>
