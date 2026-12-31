@@ -1800,22 +1800,18 @@ function init(){
 // Règle : l'écran ne fabrique aucun son lui-même. Il ne fait qu'appeler les fonctions globales
 // (onMidi, padCommand, setRhythm, memLoad/memSave, applyFx, onParam…), que l'appli native remplace.
 const V2_PADS=[["Rythme",0],["Tenu",1],["Arpège",2],["Couper",3],["Boucle",4],["Stop",5],["Annuler",6],["Effacer",7]];
-// 5 préréglages de départ (provisoires : le fil de l'appli envoie les définitifs)
-const V2_FACTORY=[
-  {name:"Nuit électro",icon:"🌙",set:{voice:"synth80",padType:"chaud",rhythm:"Trap",rhythmOn:true,fx:{filter:{on:true,amt:.35},delay:{on:true,amt:.3}}}},
-  {name:"Groove du soir",icon:"🌇",set:{voice:"kora",padType:"omni",rhythm:"Amapiano",rhythmOn:true,arp:{on:true,mode:"up",rate:4,oct:2}}},
-  {name:"Balade piano",icon:"🎹",set:{voice:"piano",padType:"cordes",rhythm:"Ballade",rhythmOn:false,kb:"split",melVoice:"piano"}},
-  {name:"Nappe planante",icon:"🌊",set:{voice:"verre",padType:"choeur",rhythm:"Ballade",rhythmOn:false,fx:{reverb:{on:true,amt:.7}}}},
-  {name:"Groove dancehall",icon:"🥁",set:{voice:"steel",padType:"orgue",rhythm:"Dancehall",rhythmOn:true}}];
-const V2_OLD_NAMES=["Nuit électro","Afro soleil","Balade piano","Nappe planante","Groove dancehall"];
+// 5 préréglages de départ (choisis par le fil de l'appli, 31/12) ; extrait = aperçu MP3 joué seulement en version web
+const V2_FACTORY=[{"name": "Nuit au piano", "icon": "🌙", "set": {"padType": "son_violons", "voice": "son_piano_steinway", "melVoice": "son_piano_steinway", "kb": "split", "rhythm": "Ballade", "rhythmOn": false, "variant": "leger", "tonic": 5, "voicingType": "doux", "arp": {"on": true, "mode": "alberti", "rate": 2, "oct": 1}, "p": {"tempo": 0.1, "chordVol": 0.36, "harpVol": 0.62, "melVol": 0.6, "drumVol": 0.6, "reverb": 0.5, "decay": 0.6, "arpSpeed": 0.5}, "fx": {"reverb": {"on": true, "amt": 0.25}}}, "extrait": "nuit-au-piano.mp3"}, {"name": "Néons", "icon": "🌆", "set": {"padType": "son_synthwave_nappe", "voice": "son_electro_pluck", "melVoice": "son_synthwave_cuivres", "kb": "split", "rhythm": "Disco", "rhythmOn": true, "variant": "normal", "tonic": 9, "voicingType": "doux", "arp": {"on": true, "mode": "updown", "rate": 4, "oct": 2}, "p": {"tempo": 0.52, "chordVol": 0.47, "harpVol": 0.52, "melVol": 0.52, "drumVol": 0.75, "reverb": 0.3, "decay": 0.3}, "fx": {"delay": {"on": true, "amt": 0.25}, "pump": {"on": true, "amt": 0.3}}}, "extrait": "neons.mp3"}, {"name": "Bossa en terrasse", "icon": "🍋", "set": {"padType": "son_guitare_classique", "voice": "son_guitare_classique", "melVoice": "son_flute", "kb": "split", "rhythm": "Bossa", "rhythmOn": true, "variant": "normal", "tonic": 7, "voicingType": "doux", "arp": {"on": true, "mode": "pouce", "rate": 2, "oct": 1}, "p": {"tempo": 0.58, "chordVol": 0.5, "harpVol": 0.58, "melVol": 0.52, "drumVol": 0.7, "reverb": 0.3, "decay": 0.45}}, "extrait": "bossa-en-terrasse.mp3"}, {"name": "Cathédrale", "icon": "⛪", "set": {"padType": "son_orgue_eglise_doux", "voice": "son_electro_pluck", "melVoice": "son_voix_femme_ah", "kb": "split", "rhythm": "Trap", "rhythmOn": true, "variant": "normal", "tonic": 3, "voicingType": "doux", "arp": {"on": true, "mode": "down", "rate": 2, "oct": 2}, "p": {"tempo": 0.8, "chordVol": 0.45, "harpVol": 0.52, "melVol": 0.58, "drumVol": 0.8, "reverb": 0.5, "decay": 0.4}, "fx": {"reverb": {"on": true, "amt": 0.35}}}, "extrait": "cathedrale.mp3"}, {"name": "Fin de soirée", "icon": "🕺", "set": {"padType": "son_piano_fm", "voice": "kalimba", "melVoice": "son_saxophone", "kb": "split", "rhythm": "Amapiano", "rhythmOn": true, "variant": "plein", "tonic": 10, "voicingType": "doux", "arp": {"on": true, "mode": "marches", "rate": 4, "oct": 2}, "p": {"tempo": 0.52, "chordVol": 0.45, "harpVol": 0.5, "melVol": 0.52, "drumVol": 0.75, "reverb": 0.35, "decay": 0.4}}, "extrait": "fin-de-soiree.mp3"}];
+const V2_OLD_NAMES=["Nuit électro","Afro soleil","Balade piano","Nappe planante","Groove dancehall","Groove du soir"];
 let v2cur=-1, v2padsOk=false;
 function v2el(tag,cls,html){ const e=document.createElement(tag); if(cls) e.className=cls; if(html!=null) e.innerHTML=html; return e; }
 function v2memName(i){ try{ return JSON.parse(localStorage.getItem("ruthichord-v2name-"+i)); }catch(e){ return null; } }
 function v2base(){ const base={voice:S.voice,sub:S.sub,p:{...S.p},rhythm:S.rhythm,rhythmOn:false,mode:S.mode,tonic:S.tonic,latch:false,arp:{on:false,mode:ARP.mode,rate:ARP.rate,oct:ARP.oct},padType:S.padType,padType2:S.padType,drumSrc:S.drumSrc,variant:S.variant,fill:false,voicingType:S.voicingType,kb:S.kb,melVoice:S.melVoice,fx:JSON.parse(JSON.stringify(FX))};
   for(const k in base.fx) base.fx[k].on=false; return base; }
 function v2factoryWrite(i,f){ const m=v2base(), s=f.set;
-  for(const k in s){ if(k==="fx"){ for(const q in s.fx) if(m.fx[q]) Object.assign(m.fx[q],s.fx[q]); } else if(k==="arp") Object.assign(m.arp,s.arp); else m[k]=s[k]; }
-  if(!VOICES[m.voice]&&!(window.SONS&&SONS[m.voice])) m.voice=S.voice; if(!VOICES[m.melVoice]&&!(window.SONS&&SONS[m.melVoice])) m.melVoice=m.voice; m.padType2=m.padType;
+  for(const k in s){ if(k==="fx"){ for(const q in s.fx) if(m.fx[q]) Object.assign(m.fx[q],s.fx[q]); } else if(k==="arp") Object.assign(m.arp,s.arp); else if(k==="p") Object.assign(m.p,s.p); else if(k!=="extrait") m[k]=s[k]; }
+  localStorage.setItem("ruthichord-v2extrait-"+i,f.extrait||"");
+  m.padType2=m.padType;
   localStorage.setItem(memKey(i),JSON.stringify(m)); localStorage.setItem("ruthichord-v2name-"+i,JSON.stringify({name:f.name,icon:f.icon,factory:f.name})); }
 // Ordre des tuiles : liste de numéros de mémoire (ruthichord-mem-N), autant qu'on veut.
 function v2order(){ let o=null; try{ o=JSON.parse(localStorage.getItem("ruthichord-v2order")); }catch(e){}
@@ -1824,15 +1820,18 @@ function v2orderSet(o){ localStorage.setItem("ruthichord-v2order",JSON.stringify
 function v2seed(){
   if(localStorage.getItem("ruthichord-v2seed2")===V2_SEED_VER) return;
   const fresh=!localStorage.getItem("ruthichord-v2seeded")&&!localStorage.getItem("ruthichord-v2seed2");
+  const bumped=[];
   V2_FACTORY.forEach((f,i)=>{ const nm=v2memName(i), has=localStorage.getItem(memKey(i));
     // on ne remplace que les tuiles de départ jamais modifiées (nom d'origine, pas réenregistrées)
     const untouched = !has || (nm && (nm.factory ? nm.factory===nm.name && !nm.edited : V2_OLD_NAMES.includes(nm.name)));
-    if(fresh||untouched) v2factoryWrite(i,f); });
-  const o=v2order(); for(let i=0;i<V2_FACTORY.length;i++) if(!o.includes(i)) o.splice(i,0,i); v2orderSet(o.filter(i=>localStorage.getItem(memKey(i))));
+    if(fresh||untouched) v2factoryWrite(i,f); else bumped.push(f); });
+  const o=v2order();
+  // tuile de départ dont la place est prise par une tuile d'Arthur : ajoutée à la suite, sans rien écraser
+  bumped.forEach(f=>{ if(o.some(k=>(v2memName(k)||{}).factory===f.name)) return; let n=V2_FACTORY.length; while(localStorage.getItem(memKey(n))) n++; v2factoryWrite(n,f); o.push(n); }); for(let i=0;i<V2_FACTORY.length;i++) if(!o.includes(i)&&localStorage.getItem(memKey(i))) o.splice(i,0,i); v2orderSet(o.filter(i=>localStorage.getItem(memKey(i))));
   localStorage.setItem("ruthichord-v2seeded","1"); localStorage.setItem("ruthichord-v2seed2",V2_SEED_VER); }
-const V2_SEED_VER="2";
+const V2_SEED_VER="3";
 function v2tileHtml(i){ let m=null; try{ m=JSON.parse(localStorage.getItem(memKey(i))); }catch(e){}
-  const nm=v2memName(i)||{name:"Ma scène",icon:"⭐"}; const vn=(window.SONS&&SONS[m&&m.voice]||VOICES[m&&m.voice]||{}).name||"";
+  const nm=v2memName(i)||{name:"Ma scène",icon:"⭐"}; const v2sn=k=>k?((window.SONS&&SONS[k]||VOICES[k]||{}).name||(String(k).startsWith("son_")?(s=>s.charAt(0).toUpperCase()+s.slice(1))(String(k).slice(4).replace(/_/g," ")):"")):""; const vn=v2sn(m&&m.melVoice&&m.kb==="split"?m.melVoice:m&&m.voice)||v2sn(m&&m.voice);
   return `<i>${nm.icon}</i><b>${nm.name}</b><small>${vn} · ${m&&m.rhythmOn?m.rhythm:"sans rythme"}</small>`; }
 function v2presetsUi(scrollEnd){
   const ps=$("v2presets"); ps.innerHTML=""; const o=v2order();
@@ -1847,7 +1846,7 @@ function v2tileBind(t,i){ let tm=null,long=false,x0=0,y0=0,moved=false;
   t.addEventListener("pointerup",()=>{ clearTimeout(tm); if(long||moved) return;
     if(i==null){ const o=v2order(); let n=6; const used=new Set(o); for(let k=0;k<200;k++) if(!used.has(k)&&!localStorage.getItem(memKey(k))&&k>=V2_FACTORY.length){ n=k; break; }
       memSave(n); localStorage.setItem("ruthichord-v2name-"+n,JSON.stringify({name:"Ma scène "+(o.length+1),icon:"⭐"})); o.push(n); v2orderSet(o); v2cur=n; v2presetsUi(true); toast("Nouvelle tuile créée"); return; }
-    memLoad(i); v2cur=i; v2presetsUi(); toast((v2memName(i)||{name:"Préréglage"}).name); });
+    memLoad(i); v2cur=i; v2presetsUi(); v2preview(i); });
   t.addEventListener("contextmenu",e=>e.preventDefault()); }
 function v2pianoBuild(){
   const p=$("v2piano"); p.innerHTML=""; const base=kbBase; let w=0; const blacks=[];
@@ -1962,6 +1961,13 @@ function setupV2Ui(){
 }
 
 function micUi(){ const b=$("micBtn"); if(b) b.classList.toggle("on",!!S.mic); }
+
+// Aperçu audio des tuiles de départ, en version web seulement (la page n'a pas les sons de la banque) ; dans l'appli, le vrai moteur joue.
+let v2audio=null;
+function v2preview(i){ const nm=(v2memName(i)||{name:"Préréglage"}).name; if(v2audio){ v2audio.pause(); v2audio=null; }
+  const f=localStorage.getItem("ruthichord-v2extrait-"+i); const nmo=v2memName(i)||{};
+  if(window.Natif||!f||nmo.edited){ toast(nm); return; }
+  v2audio=new Audio("tuiles/"+f); v2audio.play().catch(()=>{}); toast(nm+" · aperçu"+(f==="cathedrale.mp3"?" · voix : Producer Space (CC0)":"")); }
 
 // ===== Mode Boucles (maquette K, 31/12) =====
 // L'écran appelle l'API de boucle du moteur natif (natif.js) : loopLayers, loopMute, loopSolo, loopVol, loopRemove,
