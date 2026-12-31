@@ -54,9 +54,10 @@ function accordSon(s,level,t,notes){ const tient=(x,m,g,direct)=>{ const id=neuf
   notes.forEach(m=>tient(s,m,level)); }
 if(SONS.length){
   const groupes=(el,l)=>{ el.innerHTML=""; const g={}; l.forEach(([k,n,c])=>{ if(!g[c]){ g[c]=document.createElement("optgroup"); g[c].label=c; el.appendChild(g[c]); } const o=document.createElement("option"); o.value=k; o.textContent=n; g[c].appendChild(o); }); };
-  const cat=o=>o.son?o.son.cat:o.moog!=null?"Mes sons Moog":"Sons de départ", tri=l=>[...l.filter(x=>x[2]==="Sons de départ"),...l.filter(x=>x[2]==="Mes sons Moog"),...l.filter(x=>!["Sons de départ","Mes sons Moog"].includes(x[2]))];
+  const cat=o=>o.son?o.son.cat:o.moog!=null?"Mes sons Moog":"Sons de départ", debut=["Omnichord","Sons de départ","Mes sons Moog"], tri=l=>[...debut.flatMap(c=>l.filter(x=>x[2]===c)),...l.filter(x=>!debut.includes(x[2]))]; // Omnichord en premier (demande d'Arthur, 31/12)
   const voix=touches=>tri(VOICE_KEYS.filter(k=>VOICES[k]&&(touches||!VOICES[k].son||VOICES[k].son.type!=="k")).map(k=>[k,VOICES[k].name,cat(VOICES[k])]));
-  padTypes=()=>[...tri(Object.keys(PADS).map(k=>[k,PADS[k].name,cat(PADS[k])])),...VOICE_KEYS.filter(k=>VOICES[k]&&!VOICES[k].son).map(k=>["v:"+k,"Frappé : "+VOICES[k].name,"Accords frappés"])];
+  // les accords « Frappé » ne sont plus proposés (demande d'Arthur, 31/12) ; une ancienne tuile qui en utilise un le garde
+  padTypes=()=>[...tri(Object.keys(PADS).map(k=>[k,PADS[k].name,cat(PADS[k])])),...VOICE_KEYS.filter(k=>VOICES[k]&&("v:"+k===S.padType||"v:"+k===S.padType2)).map(k=>["v:"+k,"Frappé : "+VOICES[k].name,"Accords frappés"])];
   fillVoiceSelects=function(){ if(!VOICES[S.voice]) S.voice="omni"; if(!VOICES[S.sub]) S.sub="cordes"; [["voice",S.voice],["subvoice",S.sub]].forEach(([id,v])=>{ const el=$(id); if(el){ groupes(el,voix(false)); el.value=v; } }); };
   fillMelSelect=function(){ const el=$("melVoice"); if(!el) return; const l=voix(true); if(UI_LEVEL!=="inter") l.unshift(["plaque","comme la plaque","Sons de départ"]); if(S.melVoice!=="plaque"&&!VOICES[S.melVoice]) S.melVoice="plaque"; if(UI_LEVEL==="inter"&&S.melVoice==="plaque") S.melVoice=S.voice||"omni"; groupes(el,l); el.value=S.melVoice; };
   fillPadSelects=function(){ fillMelSelect(); [["padType",S.padType],["padType2",S.padType2]].forEach(([id,v])=>{ const el=$(id); if(el){ groupes(el,padTypes()); el.value=v; } }); };
