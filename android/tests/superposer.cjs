@@ -5,7 +5,7 @@ await p.goto('file://'+process.argv[2]);await p.click('#startBtn');
 const J=await p.evaluate(async()=>{const J=[],ok=(c,n)=>J.push((c?"ok   ":"FAUX ")+n),d=ms=>new Promise(r=>setTimeout(r,ms)),on=n=>onMidi({data:[144,n,100]},"M"),off=n=>onMidi({data:[128,n,0]},"M"),k=async(n,ms)=>{on(n);await d(ms);off(n)};
  const vus=()=>JSON.stringify(L.layers.map(l=>l.map(e=>e.type+"@"+e.t.toFixed(2)+"/"+((e.s||{}).padType||""))));
  const son=t=>{const e=$("padType");e.value=t;e.onchange({target:e})};const P=[],q=padLayer;padLayer=function(t,...a){P.push([t,L.replaying?"boucle":"doigt"]);return q(t,...a)};
- S.latch=false;ARP.on=false;setRhythm(false);son("orgue");v2setMode("loop");L.mesures=0;
+ setKb("chords");S.latch=false;ARP.on=false;setRhythm(false);son("orgue");v2setMode("loop");L.mesures=0;
  loopMain();await k(48,450);await d(450);loopMain();const len=L.len;ok(L.state==="play"&&Math.abs(len-.9)<.1,"base d'environ 0,9 s : "+len.toFixed(2));
  v2setMode("omni");son("cordes");v2setMode("loop");await d(120);P.length=0;loopMain();ok(L.state==="dub","superposition lancée");
  await d(200);await k(53,250);await d(len*1000);await k(55,200);await d(len*1000);await k(57,200);await d(80);loopMain();

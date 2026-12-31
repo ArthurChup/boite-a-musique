@@ -136,9 +136,22 @@ audioRecStop=function(){ if(mrec&&mrec.state==="recording"){ mrec.state="inactiv
 bankLoad=async function(){ const e=$("bankInfo"); if(e) e.textContent="sons intégrés à l'appli"; };
 bankAdd=async function(){ toast("Les sons sont intégrés dans l'appli"); };
 // ---------- MPK ----------
-initMidi=function(){ midiNom(N.midiNoms()); };
+initMidi=function(){ midiNom(N.midiNoms()); regleMpk(); };
+if(window.setKb) setKb("split"); // à l'ouverture : accords à gauche, mélodie à droite (demande d'Arthur, 31/12)
+// ---------- MPK Mini MK2 : les pads deviennent des boutons de l'appli dès le branchement ----------
+// On relit les réglages en cours du clavier (mémoire temporaire, programme 0) et on ne change que les pads : canal 10, notes 36 à 51.
+// Les quatre programmes enregistrés dans le clavier ne sont jamais touchés ; éteindre le clavier efface ce réglage.
+// Message de 117 octets : 0-7 en-tête, 8 canal des pads, 9 canal des touches, 27-90 les 16 pads (note, programme, CC, bascule).
+let padsRegles=false, essais=0, attend=null; const hexa=l=>l.map(x=>x.toString(16).padStart(2,"0")).join(""), DEMANDE="f047002666000100f7";
+const pretMpk=m=>m[8]===9&&Array.from({length:16},(_,i)=>27+4*i).every((p,i)=>m[p]===36+i&&m[p+1]===i&&m[p+3]===0);
+function regleMpk(){ if(!N.midiEnvoie) return; padsRegles=false; essais=0; clearTimeout(attend); (function demande(){ if(padsRegles||essais++>=4) return; N.midiEnvoie(DEMANDE); attend=setTimeout(demande,900); })(); }
+window.midiPret=()=>{ if(ctx) regleMpk(); };
+window.midiLong=h=>{ const m=(h.match(/../g)||[]).map(x=>parseInt(x,16)); if(m.length!==117||!h.startsWith("f047002667006d00")||m[116]!==0xF7) return;
+  if(pretMpk(m)){ clearTimeout(attend); if(!padsRegles){ padsRegles=true; v2padsOk=true; } return; }
+  if(m[9]===9) return; // touches et pads sur le même canal : on ne pourrait pas les distinguer
+  m[4]=0x64; m[8]=9; for(let i=0;i<16;i++){ const p=27+4*i; m[p]=36+i; m[p+1]=i; m[p+3]=0; } N.midiEnvoie(hexa(m)); setTimeout(()=>{ if(!padsRegles) N.midiEnvoie(DEMANDE); },150); };
 window.midiNom=n=>{ const e=$("midi"); if(e) e.textContent=n?"MIDI : "+n+" ✓":"MIDI : aucun clavier branché"; };
-window.midiRecu=(a,b,c,n)=>onMidi({data:[a,b,c]},n);
+window.midiRecu=(a,b,c,n)=>{ if(padsRegles&&(a&15)===9){ const t=a&0xF0; if(t===0x90&&c>0&&b>=36&&b<52) onMidi({data:[0xC0,b-36,0]},n); else if(t===0xC0) onMidi({data:[a,b,c]},n); return; } onMidi({data:[a,b,c]},n); };
 // ---------- Mise en route ----------
 window.appliEnPause=()=>{ if(ctx) stopAll(); };
 window.appliEtat=()=>JSON.parse(N.etat());

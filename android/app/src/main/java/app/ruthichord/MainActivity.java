@@ -9,6 +9,7 @@ import android.media.AudioDeviceInfo;
 import android.media.AudioManager;
 import android.media.midi.MidiDevice;
 import android.media.midi.MidiDeviceInfo;
+import android.media.midi.MidiInputPort;
 import android.media.midi.MidiManager;
 import android.media.midi.MidiOutputPort;
 import android.media.midi.MidiReceiver;
@@ -43,6 +44,7 @@ public class MainActivity extends Activity {
     private MidiManager midi;
     private final Handler ui = new Handler(Looper.getMainLooper());
     private final Map<Integer, MidiDevice> ouverts = new HashMap<>();
+    private final Map<Integer, MidiInputPort> versClavier = new HashMap<>(); // pour régler le MPK (fil de l'écran)
     private volatile int entree = 0;
     private volatile boolean micro = false;
     private volatile String fichier = null;
@@ -71,7 +73,7 @@ public class MainActivity extends Activity {
         if (midi != null) {
             midi.registerDeviceCallback(new MidiManager.DeviceCallback() {
                 @Override public void onDeviceAdded(MidiDeviceInfo i) { ouvrirMidi(i); }
-                @Override public void onDeviceRemoved(MidiDeviceInfo i) { ouverts.remove(i.getId()); js("midiNom", JSONObject.quote(noms())); }
+                @Override public void onDeviceRemoved(MidiDeviceInfo i) { ouverts.remove(i.getId()); versClavier.remove(i.getId()); js("midiNom", JSONObject.quote(noms())); }
             }, ui);
             for (MidiDeviceInfo i : midi.getDevices()) ouvrirMidi(i);
         }
@@ -101,7 +103,8 @@ public class MainActivity extends Activity {
                 MidiOutputPort port = d.openOutputPort(p);
                 if (port != null) port.connect(new Lecteur(JSONObject.quote(nomMidi(i))));
             }
-            js("midiNom", JSONObject.quote(noms()));
+            if (i.getInputPortCount() > 0) { MidiInputPort v = d.openInputPort(0); if (v != null) versClavier.put(i.getId(), v); }
+            js("midiNom", JSONObject.quote(noms())); js("midiPret", JSONObject.quote(nomMidi(i)));
         }, ui);
     }
     private static String nomMidi(MidiDeviceInfo i) {
@@ -111,11 +114,13 @@ public class MainActivity extends Activity {
     private String noms() { StringBuilder b = new StringBuilder(); if (midi != null) for (MidiDeviceInfo i : midi.getDevices()) if (i.getOutputPortCount() > 0) b.append(b.length() > 0 ? ", " : "").append(nomMidi(i)); return b.toString(); }
     private final class Lecteur extends MidiReceiver {
         private final String nom; Lecteur(String n) { nom = n; }
-        private int st = 0, d1 = -1;
+        private int st = 0, d1 = -1; private StringBuilder sx = null; // message long (réglages du clavier)
         @Override public void onSend(byte[] m, int off, int n, long ts) {
             for (int k = off; k < off + n; k++) {
                 int x = m[k] & 0xFF;
                 if (x >= 0xF8) continue;               // horloge
+                if (x == 0xF0) { sx = new StringBuilder("f0"); st = 0; d1 = -1; continue; }
+                if (sx != null) { if (x < 0x80 || x == 0xF7) { sx.append(String.format("%02x", x)); if (x == 0xF7) { js("midiLong", JSONObject.quote(sx.toString())); sx = null; } else if (sx.length() > 2000) sx = null; continue; } sx = null; }
                 if (x >= 0x80) { st = x < 0xF0 ? x : 0; d1 = -1; continue; }
                 if (st == 0) continue;
                 int c = st & 0xF0;
@@ -132,6 +137,10 @@ public class MainActivity extends Activity {
         @JavascriptInterface public void sons(String l) { Moteur.sons(l); }
         @JavascriptInterface public double temps() { return Moteur.temps(); }
         @JavascriptInterface public String etat() { return Moteur.etat(); }
+        @JavascriptInterface public void midiEnvoie(String hexa) {
+            byte[] b = new byte[hexa.length() / 2]; for (int k = 0; k < b.length; k++) b[k] = (byte) Integer.parseInt(hexa.substring(2 * k, 2 * k + 2), 16);
+            ui.post(() -> { for (MidiInputPort p : versClavier.values()) try { p.send(b, 0, b.length); } catch (java.io.IOException e) { /* clavier débranché */ } });
+        }
         @JavascriptInterface public String midiNoms() { return noms(); }
         @JavascriptInterface public float clipPrend(int c, double t, double n, double a, double b) { return Moteur.clipPrend(c, t, n, a, b); }
         @JavascriptInterface public void clipFin(int c) { Moteur.clipFin(c); }

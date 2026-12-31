@@ -23,3 +23,6 @@ Sons du moteur : 0 = en cours de réglage, 1 à 40 = gardés, 41 à 95 = copies 
 `outils/sons.py <banque> app/src/main/assets/sons` fabrique un `.son` par instrument (notes en FLAC, points de boucle) et la liste `sons.js`. Ce dossier n'est PAS dans le dépôt, car certains sons ne peuvent pas être publiés : l'APK du dépôt est donc la version 47, sans ces sons. Sans le dossier, l'appli marche avec ses sons d'origine.
 Le moteur (`cpp/sons.h`) décode en mémoire, sur un fil à part, les sons utilisés récemment (320 Mo au plus) ; une note demandée trop tôt attend la fin du chargement. Lecture FLAC : dr_flac (domaine public).
 Essais : `tests/sons.cjs` (niveau, justesse, tenue de chaque son) et `tests/charge.cpp` (chargements pendant le jeu).
+
+## Pads du MPK Mini MK2
+Au branchement et à l'ouverture, l'appli relit le programme en mémoire temporaire du clavier et n'y change que les pads (canal 10, notes 36 à 51), pour les distinguer des touches. Les quatre programmes enregistrés dans le clavier ne sont pas modifiés. Voir `natif.js`, essai : `tests/mpk.cjs`.
