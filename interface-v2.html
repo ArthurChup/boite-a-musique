@@ -2154,6 +2154,8 @@ init();
 #v2.moogmode .card{background:rgba(255,250,240,.06);border-color:rgba(217,168,54,.35)}
 #v2.moogmode .pad.kill{box-shadow:0 0 0 2px rgba(241,230,205,.4) inset,0 4px 0 #160203}
 #v2.moogmode .bk{background:linear-gradient(180deg,#74161a,#2b0506)}
+/* ----- Basse et accords automatiques, dans le cadre Mélodie ----- */
+#v2auto{display:flex;flex-wrap:wrap;gap:8px 18px;margin-top:12px}#v2 #v2auto .sw{margin-left:0;font-size:13px}
 
 </style>
 <script>
@@ -2261,6 +2263,21 @@ loopUndo=function(){ if(L.state==="dub"){ const D=L.dub; L.dub=null; D.ouvert=nu
   if(L.layers.length){ retire(L.layers[L.layers.length-1]); toast("Dernière couche retirée"); loopUi(); return; } toast("Rien à annuler"); };
 [[4,loopMain],[5,loopStopPlay],[6,loopUndo]].forEach(([i,fn])=>PAD_ACTIONS[i][1]=fn);
 PAD_ACTIONS[7][1]=()=>{ const t=performance.now(); if(t-clearArm<1500){ clearArm=0; loopClear(); toast("Boucle effacée"); } else { clearArm=t; toast("Appuie encore sur Effacer pour confirmer"); } };
+// ---------- Basse et accords automatiques (demande d'Arthur, 31/12) : éteints à l'ouverture ; pads 7 et 8 en mode Omnichord, interrupteurs dans le cadre Mélodie ----------
+if(typeof v2sw==="function"&&$("v2pads")&&$("autoBassBtn")){
+  const omni=()=>v2mode==="omni", AUTO=[["Basse auto","autoBassBtn",()=>S.autoBass],["Accord auto","autoChordsBtn",()=>S.autoChords]];
+  AUTO.forEach(([,id,on])=>{ if(on()) $(id).click(); });
+  const bascule=n=>{ const [nom,id,on]=AUTO[n]; $(id).click(); majAuto(); toast(nom+" : "+(on()?"oui"+(S.rhythmOn?"":" (lance le rythme)"):"non")); };
+  const rang=document.createElement("div"); rang.id="v2auto"; AUTO.forEach(([nom,id])=>{ const e=v2sw($(id),nom); e.title=nom; e.onclick=ev=>{ ev.stopPropagation(); bascule(AUTO.findIndex(x=>x[1]===id)); }; rang.appendChild(e); });
+  $("colC").parentNode.appendChild(rang);
+  const pads=[6,7].map(p=>document.querySelector(`#v2pads .pad[data-p="${p}"]`)), noms=[["Annuler","Effacer"],["Basse","Accords"]]; let vu="";
+  function majAuto(){ const o=omni(), k=[o,S.autoBass,S.autoChords].join(); if(k===vu) return; vu=k; [...rang.children].forEach((e,n)=>e.classList.toggle("on",!!AUTO[n][2]()));
+    pads.forEach((e,n)=>{ e.lastChild.textContent=noms[+o][n]; e.classList.toggle("lp",!o); e.classList.toggle("on",o&&!!AUTO[n][2]()); }); }
+  const mode0=v2setMode; v2setMode=function(m){ mode0(m); majAuto(); }; const tick0=v2tick; v2tick=function(){ tick0(); majAuto(); }; setInterval(majAuto,100); majAuto();
+  // la boucle tient sur deux pads : 5 enregistrer / superposer, 6 arrêter / relancer, 6 deux fois de suite = effacer
+  const annule=PAD_ACTIONS[6][1], efface=PAD_ACTIONS[7][1]; PAD_ACTIONS[6][1]=()=>omni()?bascule(0):annule(); PAD_ACTIONS[7][1]=()=>omni()?bascule(1):efface();
+  let stop=-9e9; PAD_ACTIONS[5][1]=()=>{ const t=performance.now(); if(omni()&&t-stop<500&&L.state!=="idle"){ stop=-9e9; loopClear(); toast("Boucle effacée"); return; } stop=t; loopStopPlay(); };
+}
 // ---------- Arpège : enregistré note par note, il devient une couche comme les autres ----------
 const suit=()=>!aMoi()&&tourne()&&guide&&!arpDans();
 arpTick=function(){ if(!ctx) return; const t0=ctx.currentTime, d=60/tempo()/ARP.rate, ancre=S.rhythmOn?nextT-step*stepDur():ARP.anchor; let k=Math.ceil((Math.max(t0+.005,ARP.lastT+d*.5)-ancre)/d);
